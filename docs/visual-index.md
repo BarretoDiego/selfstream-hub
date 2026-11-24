@@ -4,18 +4,18 @@ O Portal e a documentação usam as mesmas imagens, mantidas no repositório de 
 
 | App | Evidência visual |
 |---|---|
-| [Núcleo](../apps/nucleo/README.md) | [Manifesto](../apps/nucleo/docs/screenshots/manifest.json) · 3 imagens referenciadas no checkout |
-| [Biblioteca](../apps/biblioteca/README.md) | [Manifesto](../apps/biblioteca/docs/screenshots/manifest.json) · 2 telas Web |
-| [Discoteca](../apps/discoteca) | Manifesto pendente no checkout |
-| [Dita](../apps/dita/README.md) | Manifesto pendente no checkout |
-| [Fototeca](../apps/fototeca/README.md) | Manifesto pendente no checkout |
-| [Cinemateca](../apps/cinemateca/README.md) | Manifesto pendente no checkout |
-| [Arquivoteca](../apps/arquivoteca/README.md) | Manifesto pendente no checkout |
-| [Caderno](../apps/caderno/README.md) | Manifesto pendente no checkout |
-| [Hemeroteca](../apps/hemeroteca/README.md) | Manifesto pendente no checkout |
-| [Agenda](../apps/agenda/README.md) | Manifesto pendente no checkout |
-| [HomeLab](../apps/homelab/README.md) | [Manifesto](../apps/homelab/docs/screenshots/manifest.json) · 2 imagens referenciadas no checkout |
-| [Network Console](../apps/network-console/README.md) | Manifesto pendente no checkout |
+| [Núcleo](../apps/nucleo/README.md) | [Manifesto](../apps/nucleo/docs/screenshots/manifest.json) · 3 capturas |
+| [Biblioteca](../apps/biblioteca/README.md) | [Manifesto](../apps/biblioteca/docs/screenshots/manifest.json) · 2 capturas |
+| [Discoteca](../apps/discoteca/README.md) | [Manifesto](../apps/discoteca/docs/screenshots/manifest.json) · 8 capturas |
+| [Dita](../apps/dita/README.md) | [Manifesto](../apps/dita/docs/screenshots/manifest.json) · 6 capturas |
+| [Fototeca](../apps/fototeca/README.md) | [Manifesto](../apps/fototeca/docs/screenshots/manifest.json) · 7 capturas |
+| [Cinemateca](../apps/cinemateca/README.md) | [Manifesto](../apps/cinemateca/docs/screenshots/manifest.json) · 6 capturas |
+| [Arquivoteca](../apps/arquivoteca/README.md) | [Manifesto](../apps/arquivoteca/docs/screenshots/manifest.json) · 7 capturas |
+| [Caderno](../apps/caderno/README.md) | [Manifesto](../apps/caderno/docs/screenshots/manifest.json) · 4 capturas |
+| [Hemeroteca](../apps/hemeroteca/README.md) | [Manifesto](../apps/hemeroteca/docs/screenshots/manifest.json) · 3 capturas |
+| [Agenda](../apps/agenda/README.md) | [Manifesto](../apps/agenda/docs/screenshots/manifest.json) · 7 capturas |
+| [HomeLab](../apps/homelab/README.md) | [Manifesto](../apps/homelab/docs/screenshots/manifest.json) · 2 capturas |
+| [Network Console](../apps/network-console/README.md) | [Manifesto](../apps/network-console/docs/screenshots/manifest.json) · 16 capturas |
 
 ## Atualizar as evidências
 

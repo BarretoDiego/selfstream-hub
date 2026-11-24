@@ -12,7 +12,7 @@ Coleção integrada de **12 aplicativos gratuitos e open source** (além do **Po
 
 ### Mídia, Cultura & Leitura
 - **Biblioteca** (`apps/biblioteca`) — Catálogo curado de livros, EPUB, audiobooks (Kokoro), OPDS e sincronização de leitura (`:8500`).
-- **Discoteca** (`apps/discoteca`) — Streaming pessoal de música lossless (FLAC/Hi-Res via OpenSubsonic/Navidrome), podcasts, rádio e modo offline (`:8470–8475`).
+- **Discoteca** (repositório dedicado em `apps/discoteca`) — Streaming pessoal de música lossless (FLAC/Hi-Res via OpenSubsonic/Navidrome), podcasts, rádio e modo offline (`:8470–8475`).
 - **Fototeca** (`apps/fototeca`) — Alternativa privada ao Google Photos: backup automático dos aparelhos para o homelab, streaming leve adaptativo e redundância para o Google Photos (`:8480–8482`).
 - **Cinemateca** (`apps/cinemateca`) — Cinema privado curado (anti-Netflix): mostras editoriais, sala de projeção adaptativa, caderno de cinema e watch party pela Tailscale (`:8490–8492`).
 - **Hemeroteca** (`apps/hemeroteca`) — Read-it-later, feeds RSS/Atom, newsletters e vídeos offline (`yt-dlp`), com exportação para Biblioteca (EPUB) e Cinemateca (`:8540–8542`).

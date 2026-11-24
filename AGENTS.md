@@ -10,7 +10,7 @@ Este workspace agrupa todos os apps proprietários e open source da suite pessoa
 |---|---|---|---|---|
 | **Núcleo** | `apps/nucleo` | Repo dedicado em `suite/apps/nucleo` | Hub central, Pareamento Único (SSO da Suite), descoberta na Tailnet e gestão de convites de amigos | `8510` |
 | **Biblioteca** | `apps/biblioteca` | `BarretoDiego/biblioteca` (`https://books.example.com`; symlink legado em `personal/biblioteca`) | Catálogo de livros, EPUB, audiobooks (Kokoro), leitura offline e KOSync | `8500–8502` |
-| **Discoteca** | `apps/discoteca` | Symlink temporário → `~/.t3/scratch/2026-11-22-preciso-criar-um-spotify-pessoal-318c8e61` *(migrar após encerrar thread ativa)* | Música lossless (Navidrome/OpenSubsonic), podcasts, rádio, web + mobile + macOS | `8470–8475` |
+| **Discoteca** | `apps/discoteca` | Repo dedicado em `suite/apps/discoteca` | Música lossless (Navidrome/OpenSubsonic), podcasts, rádio, web + mobile + macOS | `8470–8475` |
 | **Dita** | `apps/dita` | Repo dedicado em `suite/apps/dita` *(symlink legado em `open-source/voice-keyboard`)* | Teclado Android com ditado por voz, reescrita, figurinhas, busca e clipboard da rede | `8460` |
 | **Fototeca** | `apps/fototeca` | Repo dedicado em `suite/apps/fototeca` | Google Photos privado: sync automático de devices → homelab, streaming leve e redundância → Google Photos | `8480–8482` |
 | **Cinemateca** | `apps/cinemateca` | Repo dedicado em `suite/apps/cinemateca` | Cinema privado (anti-Netflix): mostras curadas, sala de projeção adaptativa, caderno de cinema e watch party | `8490–8492` |
@@ -22,7 +22,7 @@ Este workspace agrupa todos os apps proprietários e open source da suite pessoa
 | **Network Console** | `apps/network-console` | `BarretoDiego/network-console` *(movido para `suite/apps/network-console`, symlink legado em `personal/network-console`)* | Controle unificado de sing-box, Proton WireGuard, Tailscale/Headscale e NextDNS | Rede |
 | **Portal** | `apps/portal` | Repo dedicado em `suite/apps/portal` *(site público — não editar de outras threads)* | Site institucional SEO, catálogo dos 12 apps, créditos open source e documentação (Modo Easy & Full Self-Hosted) | Site / docs |
 
-> **Regra de ouro sobre caminhos:** **Nunca** remova os symlinks de retrocompatibilidade (`open-source/voice-keyboard`, `personal/homelab`, `personal/network-console`, `personal/biblioteca`) nem mova ou altere o scratch da **Discoteca** enquanto a thread `33cbdd41-019e-4169-8b6d-1ff8318c8e61` estiver rodando. Faça commits em cada repositório separadamente.
+> **Regra de ouro sobre caminhos:** **Nunca** remova os symlinks de retrocompatibilidade (`open-source/voice-keyboard`, `personal/homelab`, `personal/network-console`, `personal/biblioteca` e o scratch legado da Discoteca). Faça commits em cada repositório separadamente.
 
 ## 2. Princípios obrigatórios para TODOS os apps da suite
 

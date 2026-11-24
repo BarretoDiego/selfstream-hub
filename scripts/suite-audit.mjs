@@ -105,8 +105,61 @@ const CODE_EXTENSIONS = new Set([
   ".xml",
 ]);
 
-const PERSONAL_TAILNET_RE = /(?:seu-homelab|diego-mac|sua-tailnet)\.[a-z0-9-]*\.?ts\.net|sua-tailnet\.ts\.net/gi;
-const HARDCODED_SECRET_RE = /\b(?:tskey-(?:auth|api|client)-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|BEGIN (?:RSA|EC|OPENSSH|PRIVATE) KEY)\b/g;
+const PERSONAL_TAILNET_DIRECT_RE =
+  /(?:diego[-_]?homelab|diego[-_]?mac|diego[-_]?rpi|diegos-mac-mini)\.[a-z0-9.-]*ts\.net|\bsua-tailnet(?:\.ts\.net)?\b/gi;
+const LITERAL_TS_NET_HOST_RE = /\b([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)\.ts\.net\b/gi;
+const SAFE_PLACEHOLDER_TAILNET_LABELS = new Set([
+  "example",
+  "exemplo",
+  "example-tailnet",
+  "exemplo-tailnet",
+  "sua-tailnet",
+  "seu-servidor",
+  "seu-homelab",
+  "rede",
+  "tailtest",
+  "tail0000",
+  "tail1234",
+  "tailxxxx",
+  "demo",
+  "test",
+  "invalid",
+  "localhost",
+  "placeholder",
+]);
+const HARDCODED_SECRET_RE =
+  /\b(?:tskey-(?:auth|api|client)-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|BEGIN (?:RSA|EC|OPENSSH|PRIVATE) KEY)\b/g;
+
+/**
+ * Encontra referências a hostnames pessoais da tailnet (ex.: `sua-tailnet`,
+ * `diego-*.ts.net` ou qualquer `<host>.<tailnet>.ts.net` literal que não seja
+ * placeholder explícito de documentação/UI).
+ */
+export function findPersonalTailnetMatches(line) {
+  if (line.includes("suite-allow-personal")) return [];
+  const matches = new Set();
+
+  PERSONAL_TAILNET_DIRECT_RE.lastIndex = 0;
+  let m;
+  while ((m = PERSONAL_TAILNET_DIRECT_RE.exec(line)) !== null) {
+    matches.add(m[0]);
+  }
+
+  LITERAL_TS_NET_HOST_RE.lastIndex = 0;
+  while ((m = LITERAL_TS_NET_HOST_RE.exec(line)) !== null) {
+    const full = m[0].toLowerCase();
+    const prefixLabels = m[1].toLowerCase().split(".");
+    const tailnetLabel = prefixLabels[prefixLabels.length - 1];
+    const isPlaceholder =
+      SAFE_PLACEHOLDER_TAILNET_LABELS.has(tailnetLabel) ||
+      prefixLabels.some((lbl) => SAFE_PLACEHOLDER_TAILNET_LABELS.has(lbl));
+    if (!isPlaceholder) {
+      matches.add(full);
+    }
+  }
+
+  return [...matches];
+}
 
 function readLinesSet(filePath) {
   if (!existsSync(filePath)) return new Set();
@@ -230,6 +283,7 @@ function isDocOrDeployOrTest(relPath) {
   const lower = relPath.toLowerCase();
   if (lower.endsWith(".md") || lower.endsWith(".example")) return true;
   if (
+    lower.startsWith(".github/") ||
     lower.startsWith("docs/") ||
     lower.startsWith("deploy/") ||
     lower.startsWith("deployment/") ||
@@ -259,7 +313,7 @@ function isDocOrDeployOrTest(relPath) {
   return false;
 }
 
-function scanSources(appRoot) {
+export function scanSources(appRoot) {
   const files = walkSourceFiles(appRoot);
 
   const pairingClaimFiles = [];
@@ -270,7 +324,7 @@ function scanSources(appRoot) {
   const docOrInfraTailnetRefs = [];
   const secretLeaks = [];
 
-  for (const { full, rel } of files) {
+  for (const { full, rel, ext } of files) {
     let content;
     try {
       content = readFileSync(full, "utf8");
@@ -299,20 +353,35 @@ function scanSources(appRoot) {
       demoModeFiles.push(rel);
     }
 
-    // Check personal tailnet references
-    PERSONAL_TAILNET_RE.lastIndex = 0;
-    if (PERSONAL_TAILNET_RE.test(content)) {
-      const lines = content.split(/\r?\n/);
-      const unguarded = lines.filter((line) => {
-        PERSONAL_TAILNET_RE.lastIndex = 0;
-        return PERSONAL_TAILNET_RE.test(line) && !line.includes("suite-allow-personal");
-      });
-      if (unguarded.length > 0) {
-        if (isDocOrDeployOrTest(rel)) {
-          docOrInfraTailnetRefs.push({ file: rel, count: unguarded.length });
-        } else {
-          publicTailnetLeaks.push({ file: rel, count: unguarded.length });
-        }
+    // Check personal / literal *.ts.net tailnet references
+    const lines = content.split(/\r?\n/);
+    const isRust = ext === ".rs";
+    let inRustCfgTest = false;
+    const matchedValues = new Set();
+    let unguardedLines = 0;
+
+    for (const line of lines) {
+      if (isRust && /^\s*#\[cfg\(test\)\]/.test(line)) {
+        inRustCfgTest = true;
+      }
+      if (inRustCfgTest) continue;
+      const lineMatches = findPersonalTailnetMatches(line);
+      if (lineMatches.length > 0) {
+        unguardedLines += 1;
+        for (const item of lineMatches) matchedValues.add(item);
+      }
+    }
+
+    if (unguardedLines > 0) {
+      const entry = {
+        file: rel,
+        count: unguardedLines,
+        samples: [...matchedValues].slice(0, 5),
+      };
+      if (isDocOrDeployOrTest(rel)) {
+        docOrInfraTailnetRefs.push(entry);
+      } else {
+        publicTailnetLeaks.push(entry);
       }
     }
 
@@ -474,15 +543,15 @@ function checkGitAndDevSync(entryPath, realPath, devSync) {
   };
 }
 
-function auditAllApps() {
+export function auditAllApps(appsDir = APPS_DIR) {
   const devSync = loadDevSyncConfig();
-  const entries = readdirSync(APPS_DIR)
+  const entries = readdirSync(appsDir)
     .filter((name) => !name.startsWith("."))
     .sort();
 
   const results = [];
   for (const name of entries) {
-    const entryPath = path.join(APPS_DIR, name);
+    const entryPath = path.join(appsDir, name);
     let realPath;
     try {
       realPath = realpathSync(entryPath);
@@ -518,6 +587,15 @@ function auditAllApps() {
   const extraApps = results
     .map((r) => r.app)
     .filter((name) => !CANONICAL_SUITE_APPS.includes(name));
+  const missingManifestApps = results
+    .filter((a) => !a.error && !NON_SERVICE_SITE_APPS.has(a.app) && !a.discovery.exposed)
+    .map((a) => a.app);
+  const appsWithPublicTailnetLeaks = results
+    .filter((a) => !a.error && a.hygiene.publicTailnetLeaks.length > 0)
+    .map((a) => ({
+      app: a.app,
+      leaks: a.hygiene.publicTailnetLeaks,
+    }));
 
   return {
     generatedAt: new Date().toISOString(),
@@ -526,6 +604,8 @@ function auditAllApps() {
     canonicalAppsPresent: CANONICAL_SUITE_APPS.length - missingCanonicalApps.length,
     missingCanonicalApps,
     extraApps,
+    missingManifestApps,
+    appsWithPublicTailnetLeaks,
     apps: results,
   };
 }
@@ -535,7 +615,7 @@ function badge(ok, warn = false) {
   return warn ? "WARN" : "PENDENTE";
 }
 
-function renderMarkdown(report) {
+export function renderMarkdown(report) {
   const lines = [];
   lines.push(`# Relatório de Conformidade da Suite`);
   lines.push(
@@ -544,6 +624,16 @@ function renderMarkdown(report) {
   );
   if (report.missingCanonicalApps.length > 0) {
     lines.push(`> **AVISO:** Apps canônicos ausentes em \`apps/\`: \`${report.missingCanonicalApps.join("`, `")}\``);
+  }
+  if (report.appsWithPublicTailnetLeaks?.length > 0) {
+    lines.push(
+      `> **FALHA DE HIGIENE:** Hostname pessoal / \`*.ts.net\` literal em código público em **${report.appsWithPublicTailnetLeaks.length}** app(s): \`${report.appsWithPublicTailnetLeaks.map((x) => x.app).join("`, `")}\``,
+    );
+  }
+  if (report.missingManifestApps?.length > 0) {
+    lines.push(
+      `> **MANIFESTO AUSENTE (\`/.well-known/suite-service.json\`):** \`${report.missingManifestApps.join("`, `")}\``,
+    );
   }
   lines.push("");
   lines.push("Triagem estática de arquivos locais. Pareamento, discovery, higiene e CI/CD indicam sinais no checkout. A confirmação em runtime, nos artefatos e nos runners exige testes próprios.", "");
@@ -588,6 +678,16 @@ function renderMarkdown(report) {
   }
 
   lines.push("");
+  lines.push("## Apps sem Manifesto (`/.well-known/suite-service.json`)");
+  if (report.missingManifestApps?.length > 0) {
+    for (const appName of report.missingManifestApps) {
+      lines.push(`- \`${appName}\``);
+    }
+  } else {
+    lines.push("- Nenhum (todos os apps de serviço expõem `/.well-known/suite-service.json`).");
+  }
+
+  lines.push("");
   lines.push("## Detalhes e Alertas por App");
   for (const a of report.apps) {
     if (a.error) continue;
@@ -604,8 +704,13 @@ function renderMarkdown(report) {
     if (!a.hygiene.clean) {
       if (a.hygiene.publicTailnetLeaks.length > 0) {
         lines.push(
-          `- **ALERTA — Tailnet pessoal em código-fonte**: ` +
-            a.hygiene.publicTailnetLeaks.map((x) => `\`${x.file}\` (${x.count}x)`).join(", "),
+          `- **ALERTA — Tailnet pessoal / \`*.ts.net\` literal em código público**: ` +
+            a.hygiene.publicTailnetLeaks
+              .map(
+                (x) =>
+                  `\`${x.file}\` (${x.count}x${x.samples?.length ? `: ${x.samples.join(", ")}` : ""})`,
+              )
+              .join(", "),
         );
       }
       if (a.hygiene.secretLeaks.length > 0) {
@@ -630,22 +735,39 @@ function renderMarkdown(report) {
   return lines.join("\n");
 }
 
-const args = new Set(process.argv.slice(2));
-const report = auditAllApps();
-
-if (args.has("--json")) {
-  console.log(JSON.stringify(report, null, 2));
-} else {
-  console.log(renderMarkdown(report));
+export function evaluateAuditExitCode(report, { strict = false, noFail = false } = {}) {
+  if (noFail) return 0;
+  const hasPublicHygieneLeak = report.apps.some((a) => !a.error && !a.hygiene.clean);
+  if (hasPublicHygieneLeak) return 1;
+  if (strict) {
+    const hasCritical = report.apps.some(
+      (a) =>
+        a.error ||
+        !a.license.agplCompliant ||
+        !a.hygiene.clean ||
+        (!NON_SERVICE_SITE_APPS.has(a.app) && !a.discovery.exposed),
+    );
+    if (hasCritical) return 1;
+  }
+  return 0;
 }
 
-if (args.has("--strict")) {
-  const hasCritical = report.apps.some(
-    (a) =>
-      a.error ||
-      !a.license.agplCompliant ||
-      !a.hygiene.clean ||
-      (!NON_SERVICE_SITE_APPS.has(a.app) && !a.discovery.exposed),
-  );
-  if (hasCritical) process.exit(1);
+const isDirectExecution =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectExecution) {
+  const args = new Set(process.argv.slice(2));
+  const report = auditAllApps();
+
+  if (args.has("--json")) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    console.log(renderMarkdown(report));
+  }
+
+  const exitCode = evaluateAuditExitCode(report, {
+    strict: args.has("--strict"),
+    noFail: args.has("--no-fail"),
+  });
+  if (exitCode !== 0) process.exit(exitCode);
 }

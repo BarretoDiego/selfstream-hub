@@ -1,0 +1,386 @@
+{
+  "$comment": "Language-neutral Pairing v2 conformance fixtures for TypeScript, Python, Go, Rust, Kotlin, and Swift apps in the Barreto Personal Suite.",
+  "schemaVersion": 1,
+  "protocolVersion": 2,
+  "verificationCodes": [
+    {
+      "id": "mandatory-suite-vector",
+      "description": "Mandatory suite-wide HMAC-SHA256 verification code test vector (docs/pairing-protocol.md)",
+      "secret": "00112233445566778899aabbccddeeff",
+      "nonce": "0123456789abcdef",
+      "expectedCode": "625877",
+      "expectedFormatted": "625 877"
+    },
+    {
+      "id": "all-zeros",
+      "description": "All-zero 16-byte secret and 16-hex nonce (verifies leading-zero padding)",
+      "secret": "00000000000000000000000000000000",
+      "nonce": "0000000000000000",
+      "expectedCode": "022398",
+      "expectedFormatted": "022 398"
+    },
+    {
+      "id": "all-ff",
+      "description": "All-0xff 16-byte secret with descending hex nonce",
+      "secret": "ffffffffffffffffffffffffffffffff",
+      "nonce": "fedcba9876543210",
+      "expectedCode": "953037",
+      "expectedFormatted": "953 037"
+    },
+    {
+      "id": "leading-zero-pad",
+      "description": "Verifies 6-digit zero-padding when uint32_be(hmac[0..4]) % 1_000_000 < 100_000",
+      "secret": "00112233445566778899aabbccddeeff",
+      "nonce": "0000000000000006",
+      "expectedCode": "017579",
+      "expectedFormatted": "017 579"
+    }
+  ],
+  "invalidVerificationInputs": [
+    {
+      "id": "secret-too-short",
+      "secret": "00112233",
+      "nonce": "0123456789abcdef",
+      "reason": "secret must be 32 hex chars"
+    },
+    {
+      "id": "secret-non-hex",
+      "secret": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "nonce": "0123456789abcdef",
+      "reason": "secret must be hexadecimal"
+    },
+    {
+      "id": "empty-nonce",
+      "secret": "00112233445566778899aabbccddeeff",
+      "nonce": "",
+      "reason": "nonce must be non-empty"
+    }
+  ],
+  "tokenHashing": {
+    "description": "Servers must persist only SHA-256 hex digest of device tokens in devices.json (0600)",
+    "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "expectedSha256": "a8ae6e6ee929abea3afcfc5258c8ccd6f85273e0d4626d26c7279f3250f77c8e"
+  },
+  "certFingerprint": {
+    "description": "Leaf certificate DER SHA-256 fingerprint (lowercase 64 hex, no colons)",
+    "derHex": "73756974652d6b69742d636f6e666f726d616e63652d6c6561662d636572742d6465722d7631",
+    "derBase64": "c3VpdGUta2l0LWNvbmZvcm1hbmNlLWxlYWYtY2VydC1kZXItdjE=",
+    "expectedSha256": "034af3180c98d35528c2cbb84099ae875bf58367750198e960e0492812c351b9",
+    "colonUpperInput": "03:4A:F3:18:0C:98:D3:55:28:C2:CB:B8:40:99:AE:87:5B:F5:83:67:75:01:98:E9:60:E0:49:28:12:C3:51:B9"
+  },
+  "qrUris": {
+    "valid": [
+      {
+        "id": "tailscale-only",
+        "uri": "fototeca://pair?v=2&name=My+HomeLab&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2Fhomelab.example.ts.net%3A8480",
+        "expected": {
+          "scheme": "fototeca",
+          "version": 2,
+          "name": "My HomeLab",
+          "pair": "00112233445566778899aabbccddeeff",
+          "urls": ["https://homelab.example.ts.net:8480"]
+        }
+      },
+      {
+        "id": "headscale-custom-domain",
+        "uri": "discoteca://pair?v=2&name=HomeLab&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2Fhomelab.mesh.example.com%3A8475",
+        "expected": {
+          "scheme": "discoteca",
+          "version": 2,
+          "name": "HomeLab",
+          "pair": "00112233445566778899aabbccddeeff",
+          "urls": ["https://homelab.mesh.example.com:8475"]
+        }
+      },
+      {
+        "id": "mesh-plus-lan-with-fp",
+        "uri": "dita://pair?v=2&name=Desktop&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2Fhomelab.mesh.example.com%3A8460&url=https%3A%2F%2F192.168.1.50%3A8460&fp=034af3180c98d35528c2cbb84099ae875bf58367750198e960e0492812c351b9",
+        "expected": {
+          "scheme": "dita",
+          "version": 2,
+          "name": "Desktop",
+          "pair": "00112233445566778899aabbccddeeff",
+          "urls": [
+            "https://homelab.mesh.example.com:8460",
+            "https://192.168.1.50:8460"
+          ],
+          "fp": "034af3180c98d35528c2cbb84099ae875bf58367750198e960e0492812c351b9"
+        }
+      },
+      {
+        "id": "cgnat-raw-ip-with-fp",
+        "uri": "nucleo://pair?v=2&name=Hub&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2F100.64.0.20%3A8510&fp=034af3180c98d35528c2cbb84099ae875bf58367750198e960e0492812c351b9",
+        "expected": {
+          "scheme": "nucleo",
+          "version": 2,
+          "name": "Hub",
+          "pair": "00112233445566778899aabbccddeeff",
+          "urls": ["https://100.64.0.20:8510"],
+          "fp": "034af3180c98d35528c2cbb84099ae875bf58367750198e960e0492812c351b9"
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "id": "malformed-uri",
+        "uri": "not a valid uri",
+        "reason": "URI syntax is invalid"
+      },
+      {
+        "id": "wrong-host",
+        "uri": "fototeca://connect?v=2&name=Lab&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2Fhomelab.example.ts.net%3A8480",
+        "reason": "host must be 'pair'"
+      },
+      {
+        "id": "wrong-version",
+        "uri": "fototeca://pair?v=1&name=Lab&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2Fhomelab.example.ts.net%3A8480",
+        "reason": "only v=2 is supported"
+      },
+      {
+        "id": "non-https-url",
+        "uri": "fototeca://pair?v=2&name=Lab&pair=00112233445566778899aabbccddeeff&url=http%3A%2F%2Fhomelab.example.ts.net%3A8480",
+        "reason": "all pairing routes must use HTTPS"
+      },
+      {
+        "id": "lan-without-fp",
+        "uri": "fototeca://pair?v=2&name=Lab&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2F192.168.1.50%3A8480",
+        "reason": "LAN/RFC1918 route requires fp"
+      },
+      {
+        "id": "cgnat-without-fp",
+        "uri": "fototeca://pair?v=2&name=Lab&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2F100.64.0.20%3A8480",
+        "reason": "raw CGNAT IP requires fp"
+      },
+      {
+        "id": "short-pair-secret",
+        "uri": "fototeca://pair?v=2&name=Lab&pair=abcd&url=https%3A%2F%2Fhomelab.example.ts.net%3A8480",
+        "reason": "pair must be 32 hex chars"
+      },
+      {
+        "id": "invalid-fp-length",
+        "uri": "fototeca://pair?v=2&name=Lab&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2F192.168.1.50%3A8480&fp=deadbeef",
+        "reason": "fp must be 64 lowercase hex chars"
+      },
+      {
+        "id": "embedded-master-token",
+        "uri": "fototeca://pair?v=2&name=Lab&pair=00112233445566778899aabbccddeeff&token=0123456789abcdef&url=https%3A%2F%2Fhomelab.example.ts.net%3A8480",
+        "reason": "QR must never contain master/device tokens"
+      },
+      {
+        "id": "embedded-api-key",
+        "uri": "fototeca://pair?v=2&name=Lab&pair=00112233445566778899aabbccddeeff&apiKey=secret123&url=https%3A%2F%2Fhomelab.example.ts.net%3A8480",
+        "reason": "QR must never contain apiKey parameters"
+      }
+    ]
+  },
+  "tlsRoutes": [
+    {
+      "url": "https://homelab.example.ts.net:8480",
+      "expectedKind": "tailscale",
+      "expectedPolicy": "system-tls",
+      "requiresFingerprint": false,
+      "priority": 1
+    },
+    {
+      "url": "https://homelab.mesh.example.com:8480",
+      "meshDnsSuffix": "mesh.example.com",
+      "expectedKind": "mesh-custom",
+      "expectedPolicy": "system-tls",
+      "requiresFingerprint": false,
+      "priority": 1
+    },
+    {
+      "url": "https://fototeca.example.org",
+      "expectedKind": "public",
+      "expectedPolicy": "system-tls",
+      "requiresFingerprint": false,
+      "priority": 3
+    },
+    {
+      "url": "https://10.0.0.5:8480",
+      "expectedKind": "lan-rfc1918",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://172.16.4.2:8480",
+      "expectedKind": "lan-rfc1918",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://172.32.0.1:8480",
+      "expectedKind": "public",
+      "expectedPolicy": "system-tls",
+      "requiresFingerprint": false,
+      "priority": 3
+    },
+    {
+      "url": "https://192.168.1.50:8480",
+      "expectedKind": "lan-rfc1918",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://100.64.0.1:8480",
+      "expectedKind": "lan-cgnat",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://100.127.255.254:8480",
+      "expectedKind": "lan-cgnat",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://100.128.0.1:8480",
+      "expectedKind": "public",
+      "expectedPolicy": "system-tls",
+      "requiresFingerprint": false,
+      "priority": 3
+    },
+    {
+      "url": "https://homelab.local:8480",
+      "expectedKind": "lan-mdns",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://169.254.1.2:8480",
+      "expectedKind": "lan-link-local",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://[fe80::1]:8480",
+      "expectedKind": "lan-link-local",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://[fd12:3456:789a::1]:8480",
+      "expectedKind": "lan-ula",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://[::ffff:192.168.1.5]:8480",
+      "expectedKind": "lan-rfc1918",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://127.0.0.1:8480",
+      "expectedKind": "loopback",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://[::1]:8480",
+      "expectedKind": "loopback",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    },
+    {
+      "url": "https://localhost:8480",
+      "expectedKind": "loopback",
+      "expectedPolicy": "pinned-lan-fingerprint",
+      "requiresFingerprint": true,
+      "priority": 2
+    }
+  ],
+  "tailscaleStatus": {
+    "tailscaleEasy": {
+      "input": {
+        "MagicDNSSuffix": "example.ts.net",
+        "CurrentTailnet": {
+          "MagicDNSSuffix": "example.ts.net",
+          "ControlURL": "https://controlplane.tailscale.com"
+        },
+        "Self": {
+          "ID": "node-self",
+          "HostName": "workstation",
+          "DNSName": "workstation.example.ts.net.",
+          "TailscaleIPs": ["100.64.0.10"],
+          "Online": true,
+          "OS": "macOS"
+        },
+        "Peer": {
+          "peer1": {
+            "ID": "node-lab",
+            "HostName": "homelab",
+            "DNSName": "homelab.example.ts.net.",
+            "TailscaleIPs": ["100.64.0.20"],
+            "Online": true,
+            "OS": "linux"
+          },
+          "peer2": {
+            "ID": "node-offline",
+            "HostName": "archive",
+            "DNSName": "archive.example.ts.net.",
+            "TailscaleIPs": ["100.64.0.30"],
+            "Online": false,
+            "OS": "linux"
+          }
+        }
+      },
+      "expected": {
+        "mode": "tailscale",
+        "magicDnsSuffix": "example.ts.net",
+        "peerDnsNames": [
+          "workstation.example.ts.net",
+          "homelab.example.ts.net",
+          "archive.example.ts.net"
+        ]
+      }
+    },
+    "headscaleSelfHosted": {
+      "input": {
+        "MagicDNSSuffix": "mesh.example.com",
+        "CurrentTailnet": {
+          "MagicDNSSuffix": "mesh.example.com",
+          "ControlURL": "https://headscale.example.com"
+        },
+        "Self": {
+          "ID": "hs-self",
+          "HostName": "laptop",
+          "DNSName": "laptop.mesh.example.com.",
+          "TailscaleIPs": ["100.64.0.1"],
+          "Online": true,
+          "OS": "macOS"
+        },
+        "Peer": {
+          "homelab": {
+            "ID": "hs-lab",
+            "HostName": "homelab",
+            "DNSName": "",
+            "TailscaleIPs": ["100.64.0.2"],
+            "Online": true,
+            "OS": "linux"
+          }
+        }
+      },
+      "expected": {
+        "mode": "headscale",
+        "magicDnsSuffix": "mesh.example.com",
+        "peerDnsNames": [
+          "laptop.mesh.example.com",
+          "homelab.mesh.example.com"
+        ]
+      }
+    }
+  }
+}

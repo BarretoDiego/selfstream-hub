@@ -1,0 +1,259 @@
+{
+  "$comment": "Language-neutral service manifest (/.well-known/suite-service.json) conformance fixtures for all apps in the Barreto Personal Suite.",
+  "schemaVersion": 1,
+  "manifestPath": "/.well-known/suite-service.json",
+  "valid": [
+    {
+      "id": "minimal-fototeca",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "fototeca",
+        "displayName": "Fototeca",
+        "version": "0.1.0",
+        "pairing": {
+          "version": 2,
+          "scheme": "fototeca://pair",
+          "claimPath": "/v1/pair/claim"
+        },
+        "capabilities": ["sync", "streaming-preview", "friend-sharing"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later"
+      }
+    },
+    {
+      "id": "full-with-links-and-min-client",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "discoteca",
+        "displayName": "Discoteca",
+        "version": "1.2.0",
+        "pairing": {
+          "version": 2,
+          "scheme": "discoteca://pair",
+          "claimPath": "/v1/pair/claim"
+        },
+        "capabilities": ["opensubsonic", "podcasts", "lossless-stream"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later",
+        "minClientVersion": "1.0.0",
+        "links": {
+          "repository": "https://github.com/BarretoDiego/discoteca",
+          "privacyPolicy": "https://github.com/BarretoDiego/discoteca/blob/main/PRIVACY.md",
+          "web": "https://discoteca.example.com",
+          "docs": "https://suite.example.com/docs/discoteca"
+        }
+      }
+    },
+    {
+      "id": "network-console-custom-scheme",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "network-console",
+        "displayName": "Network Console",
+        "version": "0.5.0",
+        "pairing": {
+          "version": 2,
+          "scheme": "netconsole://pair",
+          "claimPath": "/v1/pair/claim"
+        },
+        "capabilities": ["diagnostics", "sing-box", "tailscale"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "id": "not-an-object",
+      "manifest": [],
+      "reason": "manifest root must be a JSON object"
+    },
+    {
+      "id": "wrong-suite-name",
+      "manifest": {
+        "suite": "other-suite",
+        "schemaVersion": 1,
+        "app": "fototeca",
+        "displayName": "Fototeca",
+        "version": "0.1.0",
+        "pairing": { "version": 2, "scheme": "fototeca://pair", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["sync"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later"
+      },
+      "reason": "suite must be 'barreto-suite'"
+    },
+    {
+      "id": "wrong-schema-version",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 2,
+        "app": "fototeca",
+        "displayName": "Fototeca",
+        "version": "0.1.0",
+        "pairing": { "version": 2, "scheme": "fototeca://pair", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["sync"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later"
+      },
+      "reason": "schemaVersion must be 1"
+    },
+    {
+      "id": "unknown-app-id",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "unknown-app",
+        "displayName": "Unknown",
+        "version": "0.1.0",
+        "pairing": { "version": 2, "scheme": "unknown://pair", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["sync"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later"
+      },
+      "reason": "app must be a registered suite app ID"
+    },
+    {
+      "id": "pairing-v1-rejected",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "dita",
+        "displayName": "Dita",
+        "version": "0.3.0",
+        "pairing": { "version": 1, "scheme": "dita://pair", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["dictation"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later"
+      },
+      "reason": "pairing.version must be 2"
+    },
+    {
+      "id": "invalid-pairing-scheme",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "dita",
+        "displayName": "Dita",
+        "version": "0.3.0",
+        "pairing": { "version": 2, "scheme": "https://dita.example.com", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["dictation"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later"
+      },
+      "reason": "pairing.scheme must match <app>://pair"
+    },
+    {
+      "id": "relative-claim-path",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "dita",
+        "displayName": "Dita",
+        "version": "0.3.0",
+        "pairing": { "version": 2, "scheme": "dita://pair", "claimPath": "v1/pair/claim" },
+        "capabilities": ["dictation"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later"
+      },
+      "reason": "pairing.claimPath must start with '/'"
+    },
+    {
+      "id": "invalid-capability-characters",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "dita",
+        "displayName": "Dita",
+        "version": "0.3.0",
+        "pairing": { "version": 2, "scheme": "dita://pair", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["Bad Capability!"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later"
+      },
+      "reason": "capabilities must match ^[a-z0-9][a-z0-9._-]*$"
+    },
+    {
+      "id": "relative-health-path",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "dita",
+        "displayName": "Dita",
+        "version": "0.3.0",
+        "pairing": { "version": 2, "scheme": "dita://pair", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["dictation"],
+        "healthPath": "healthz",
+        "license": "AGPL-3.0-or-later"
+      },
+      "reason": "healthPath must start with '/'"
+    },
+    {
+      "id": "empty-license",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "dita",
+        "displayName": "Dita",
+        "version": "0.3.0",
+        "pairing": { "version": 2, "scheme": "dita://pair", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["dictation"],
+        "healthPath": "/healthz",
+        "license": ""
+      },
+      "reason": "license must be non-empty"
+    },
+    {
+      "id": "leaked-secret-key",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "biblioteca",
+        "displayName": "Biblioteca",
+        "version": "1.0.0",
+        "pairing": { "version": 2, "scheme": "biblioteca://pair", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["catalog"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later",
+        "apiToken": "must-never-expose"
+      },
+      "reason": "sensitive secret/token keys are forbidden in public manifest"
+    },
+    {
+      "id": "leaked-secret-value",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "biblioteca",
+        "displayName": "Biblioteca",
+        "version": "1.0.0",
+        "pairing": { "version": 2, "scheme": "biblioteca://pair", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["catalog"],
+        "healthPath": "/healthz",
+        "license": "tskey-auth-k1234567890abcdef"
+      },
+      "reason": "token-like values are forbidden in public manifest"
+    },
+    {
+      "id": "invalid-link-protocol",
+      "manifest": {
+        "suite": "barreto-suite",
+        "schemaVersion": 1,
+        "app": "biblioteca",
+        "displayName": "Biblioteca",
+        "version": "1.0.0",
+        "pairing": { "version": 2, "scheme": "biblioteca://pair", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["catalog"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later",
+        "links": {
+          "web": "javascript:alert(1)"
+        }
+      },
+      "reason": "links must use http(s) URLs"
+    }
+  ]
+}

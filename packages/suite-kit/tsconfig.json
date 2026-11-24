@@ -13,5 +13,5 @@
     "types": ["node"],
     "lib": ["es2024", "dom"]
   },
-  "include": ["src", "pairing-v2", "discovery", "test"]
+  "include": ["src", "pairing-v2", "discovery", "conformance", "test"]
 }

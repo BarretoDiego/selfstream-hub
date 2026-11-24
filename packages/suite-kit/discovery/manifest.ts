@@ -1,3 +1,5 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+
 /**
  * Builder e validador do contrato `GET /.well-known/suite-service.json`.
  *
@@ -256,4 +258,119 @@ export function validateServiceManifest(input: unknown): ManifestValidationResul
   }
 
   return { valid: errors.length === 0, errors };
+}
+
+export interface ManifestNeutralResponse {
+  status: 200;
+  headers: Record<string, string>;
+  body: SuiteServiceManifest;
+}
+
+export interface ManifestExpressLikeResponse {
+  status(code: number): ManifestExpressLikeResponse;
+  setHeader?(name: string, value: string): unknown;
+  set?(headers: Record<string, string>): unknown;
+  json(body: unknown): unknown;
+}
+
+export interface ManifestFastifyLikeReply {
+  code(statusCode: number): ManifestFastifyLikeReply;
+  headers(values: Record<string, string>): ManifestFastifyLikeReply;
+  send(payload: unknown): unknown;
+}
+
+export interface ManifestFastifyLikeInstance {
+  get(
+    url: string,
+    handler: (req: unknown, reply: ManifestFastifyLikeReply) => unknown,
+  ): unknown;
+}
+
+function normalizeValidatedManifest(
+  input: SuiteServiceManifest | BuildServiceManifestInput,
+): SuiteServiceManifest {
+  const obj = input as Partial<SuiteServiceManifest>;
+  if (obj.suite === "barreto-suite" && obj.schemaVersion === 1 && obj.pairing) {
+    const check = validateServiceManifest(input);
+    if (!check.valid) {
+      throw new Error(`Invalid suite service manifest: ${check.errors.join("; ")}`);
+    }
+    return input as SuiteServiceManifest;
+  }
+  return buildServiceManifest(input as BuildServiceManifestInput);
+}
+
+/**
+ * Router framework-neutro para `GET /.well-known/suite-service.json`.
+ * Valida o manifesto uma única vez na inicialização (fail-fast contra vazamentos).
+ */
+export function createManifestRouter(
+  input: SuiteServiceManifest | BuildServiceManifestInput,
+): (req: { method?: string; url?: string }) => ManifestNeutralResponse | null {
+  const manifest = normalizeValidatedManifest(input);
+  return (req) => {
+    const method = (req.method ?? "GET").toUpperCase();
+    const pathname = new URL(req.url || "/", "http://127.0.0.1").pathname;
+    if (method !== "GET" || pathname !== SUITE_MANIFEST_PATH) {
+      return null;
+    }
+    return {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-cache",
+      },
+      body: manifest,
+    };
+  };
+}
+
+/** Handler Node `http` (`IncomingMessage`/`ServerResponse`) para `GET /.well-known/suite-service.json`. */
+export function createManifestHttpHandler(
+  input: SuiteServiceManifest | BuildServiceManifestInput,
+): (req: IncomingMessage, res: ServerResponse) => boolean {
+  const route = createManifestRouter(input);
+  return (req, res) => {
+    const match = route({ method: req.method, url: req.url });
+    if (!match) return false;
+    res.writeHead(match.status, match.headers);
+    res.end(JSON.stringify(match.body));
+    return true;
+  };
+}
+
+/** Handler Express para `app.get(SUITE_MANIFEST_PATH, createExpressManifestHandler(manifest))`. */
+export function createExpressManifestHandler(
+  input: SuiteServiceManifest | BuildServiceManifestInput,
+): (_req: unknown, res: ManifestExpressLikeResponse) => void {
+  const manifest = normalizeValidatedManifest(input);
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-cache",
+  };
+  return (_req, res) => {
+    if (typeof res.set === "function") {
+      res.set(headers);
+    } else if (typeof res.setHeader === "function") {
+      for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
+    }
+    res.status(200).json(manifest);
+  };
+}
+
+/** Registra `GET /.well-known/suite-service.json` em uma instância Fastify. */
+export function registerFastifyManifestRoute(
+  fastify: ManifestFastifyLikeInstance,
+  input: SuiteServiceManifest | BuildServiceManifestInput,
+): void {
+  const manifest = normalizeValidatedManifest(input);
+  fastify.get(SUITE_MANIFEST_PATH, (_req, reply) => {
+    return reply
+      .code(200)
+      .headers({
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-cache",
+      })
+      .send(manifest);
+  });
 }

@@ -1,10 +1,10 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { isValidFingerprintHex, validateRoutesTlsPolicy } from "./tls.ts";
 
 /**
  * Referência oficial do Pareamento v2 da Suite (compatível com Dita e Discoteca).
  *
- * Vetor de teste:
+ * Vetor de teste obrigatório:
  *   secret = "00112233445566778899aabbccddeeff"
  *   nonce  = "0123456789abcdef"
  *   code   = "625877"
@@ -20,6 +20,19 @@ export const SECRET_HEX_RE = /^[0-9a-f]{32}$/i;
 export const NONCE_HEX_RE = /^[0-9a-f]{16}$/i;
 export const DEVICE_TOKEN_HEX_RE = /^[0-9a-f]{64}$/i;
 
+const FORBIDDEN_QR_PARAMS = new Set([
+  "token",
+  "mastertoken",
+  "master_token",
+  "apikey",
+  "api_key",
+  "password",
+  "passwd",
+  "authorization",
+  "auth",
+  "secret",
+]);
+
 export interface PairingQrPayload {
   scheme: string;
   version: 2;
@@ -27,6 +40,11 @@ export interface PairingQrPayload {
   pair: string;
   urls: string[];
   fp?: string;
+}
+
+/** Calcula o hash SHA-256 em hex minúsculo de uma string UTF-8 (uso canônico para tokens de aparelho). */
+export function sha256Hex(value: string): string {
+  return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
 export function generatePairSecret(): string {
@@ -45,6 +63,9 @@ export function computeVerificationCode(secretHex: string, nonce: string): strin
   if (!SECRET_HEX_RE.test(secretHex)) {
     throw new Error("Invalid pair secret: expected 32 hex chars");
   }
+  if (typeof nonce !== "string" || nonce.length === 0) {
+    throw new Error("Invalid nonce: expected non-empty string");
+  }
   const key = Buffer.from(secretHex, "hex");
   const digest = createHmac("sha256", key).update(nonce, "utf8").digest();
   const num = digest.readUInt32BE(0) % 1_000_000;
@@ -54,6 +75,18 @@ export function computeVerificationCode(secretHex: string, nonce: string): strin
 /** Formata o código de 6 dígitos para leitura humana: "625877" -> "625 877". */
 export function formatVerificationCode(code: string): string {
   return /^\d{6}$/.test(code) ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
+
+function assertUrlContainsNoSecrets(rawUrl: string): void {
+  const parsed = new URL(rawUrl);
+  if (parsed.username || parsed.password) {
+    throw new Error("Pairing route URL must not contain embedded credentials");
+  }
+  for (const key of parsed.searchParams.keys()) {
+    if (FORBIDDEN_QR_PARAMS.has(key.toLowerCase())) {
+      throw new Error(`Forbidden secret parameter '${key}' in pairing route URL`);
+    }
+  }
 }
 
 export function buildPairingUri(payload: PairingQrPayload): string {
@@ -70,6 +103,9 @@ export function buildPairingUri(payload: PairingQrPayload): string {
   const tlsCheck = validateRoutesTlsPolicy(payload.urls, normalizedFp);
   if (!tlsCheck.ok) {
     throw new Error(tlsCheck.error);
+  }
+  for (const url of payload.urls) {
+    assertUrlContainsNoSecrets(url);
   }
 
   const params = new URLSearchParams();
@@ -95,6 +131,14 @@ export function parsePairingUri(uri: string): PairingQrPayload {
   if (parsed.hostname !== "pair") {
     throw new Error("Invalid pairing URI host");
   }
+  if (parsed.username || parsed.password) {
+    throw new Error("Forbidden credentials in pairing URI");
+  }
+  for (const key of parsed.searchParams.keys()) {
+    if (FORBIDDEN_QR_PARAMS.has(key.toLowerCase())) {
+      throw new Error(`Forbidden secret parameter '${key}' in pairing URI (never embed master tokens in QR)`);
+    }
+  }
   const v = parsed.searchParams.get("v");
   if (v !== "2") {
     throw new Error(`Unsupported pairing version: ${v}`);
@@ -115,6 +159,9 @@ export function parsePairingUri(uri: string): PairingQrPayload {
   const tlsCheck = validateRoutesTlsPolicy(urls, fp);
   if (!tlsCheck.ok) {
     throw new Error(tlsCheck.error);
+  }
+  for (const url of urls) {
+    assertUrlContainsNoSecrets(url);
   }
 
   return {

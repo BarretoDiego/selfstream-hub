@@ -1,28 +1,33 @@
 # `@barreto-suite/kit`
 
-Pacote compartilhado da **Barreto Personal Suite** (GNU AGPL-3.0-or-later) contendo implementações de referência em TypeScript (zero dependências de runtime, Node.js `>=22.18`), templates reutilizáveis de CI/CD, checklists de lojas e documentos legais.
+Pacote compartilhado da **Barreto Personal Suite** (GNU AGPL-3.0-or-later) contendo a implementação canônica em TypeScript (zero dependências de runtime, Node.js `>=22.18`), adaptadores HTTP neutros (Node, Express, Fastify), fixtures JSON multi-linguagem, suíte de conformidade black-box, templates reutilizáveis de CI/CD, checklists de lojas e documentos legais.
+
+Consulte [MIGRATION.md](./MIGRATION.md) para o guia prático de migração dos 12 apps.
 
 ## Módulos
 
 - **`pairing-v2/`** — Protocolo de Pareamento v2 completo:
-  - `pairing.ts`: criptografia HMAC-SHA256, geradores, parser/builder de URI `<app>://pair?v=2...`, vetor de teste obrigatório (`625877`).
-  - `tls.ts`: classificação de rotas compatível com **Modo Easy (Tailscale)** e **Modo Full Self-Hosted (Headscale + Caddy)** — qualquer domínio HTTPS válido (`*.ts.net`, `MagicDNSSuffix` customizado ou proxy reverso) usa `system-tls`; apenas LAN/IPs privados/CGNAT `100.64/10`/`*.local`/ULA/link-local exigem verificação em tempo constante do fingerprint SHA-256 (`fp`).
-  - `server.ts`: `PairingV2Server` (segredo 32 hex uso único 10 min, máx 5 claims, janela de reentrega 60s + `ack`, papéis `owner`/`friend`, persistência atômica `0600` com hash SHA-256 dos tokens), `SlidingWindowRateLimiter`, extração de último salto `X-Forwarded-For` e `createPairingHttpHandler`.
+  - `pairing.ts`: criptografia HMAC-SHA256, `sha256Hex`, geradores, parser/builder de URI `<app>://pair?v=2...` (rejeitando tokens/segredos mestres no QR), vetor de teste obrigatório (`625877`).
+  - `tls.ts`: classificação de rotas compatível com **Modo Easy (Tailscale)** e **Modo Full Self-Hosted (Headscale + Caddy)** — qualquer domínio HTTPS válido (`*.ts.net`, `MagicDNSSuffix` customizado ou proxy reverso) usa `system-tls`; apenas LAN/IPs privados/CGNAT `100.64/10`/`*.local`/ULA/link-local/loopback exigem verificação em tempo constante do fingerprint SHA-256 (`fp`).
+  - `server.ts`: `PairingV2Server` (segredo 32 hex uso único 10 min, máx 5 claims, janela de reentrega 60s + `ack`, papéis `owner`/`friend`, persistência atômica `0600` com hash SHA-256 dos tokens), `SlidingWindowRateLimiter`, extração de último salto `X-Forwarded-For`, router neutro `createPairingRouter`, handler Node `createPairingHttpHandler`, adaptadores Express (`createExpressPairingMiddleware`, `mountExpressPairingRoutes`) e Fastify (`registerFastifyPairingRoutes`).
   - `client.ts`: `PairingV2Client` (parsing + ordenação de rotas com suporte a `meshDnsSuffix`, verificação local do código de 6 dígitos abortando em divergência, polling `1.5s`, `ack` pós-persistência e verificação via `GET /v1/pair`).
 - **`discovery/`** — Contrato `GET /.well-known/suite-service.json`:
   - `service-manifest.schema.json`: JSON Schema 2020-12 cobrindo os 12 apps + `portal`.
-  - `manifest.ts`: `buildServiceManifest()` e `validateServiceManifest()` com proteção contra vazamento acidental de segredos/tokens.
-  - `client.ts`: `TailnetDiscoveryClient`, `parseTailscaleNetworkInfo()` (lê `MagicDNSSuffix` dinamicamente de `tailscale status --json` e detecta `tailscale` vs `headscale` sem hardcode de `*.ts.net`) e sondagem das portas canônicas + subdomínios Caddy.
-- **`ci-templates/`** — Workflows reutilizáveis do GitHub Actions (`ci-standard.yml`, `release-docker-ghcr.yml`, `release-mobile-stores.yml`, `release-desktop.yml`).
-- **`store-templates/`** — Checklists e templates para App Store Connect, Google Play Console, F-Droid/Obtainium, Privacy Nutrition Labels e Demo Mode.
-- **`legal/`** — `ATTRIBUTION.md` e `PRIVACY_POLICY_TEMPLATE.md`.
+  - `manifest.ts`: `buildServiceManifest()`, `validateServiceManifest()` (com proteção contra vazamento de segredos/tokens), `createManifestRouter`, `createManifestHttpHandler`, `createExpressManifestHandler`, `registerFastifyManifestRoute`.
+  - `client.ts`: `TailnetDiscoveryClient`, `parseTailscaleNetworkInfo()`, `detectMeshDnsSuffix()` (lê `MagicDNSSuffix` dinamicamente de `tailscale status --json` e detecta `tailscale` vs `headscale` sem hardcode de `*.ts.net`).
+- **`src/http.ts`** — Helpers combinados (`createSuiteRouter`, `createSuiteHttpHandler`, `mountExpressSuiteRoutes`, `registerFastifySuiteRoutes`) para registrar manifesto + `healthPath` + Pareamento v2 em uma chamada.
+- **`conformance/` & `bin/suite-conformance.mjs`** — Fixtures neutras de linguagem (`pairing-vectors.json`, `manifest-vectors.json`) e CLI executável de conformidade black-box (`--url`, `--demo`, `--json`).
+- **`ci-templates/`**, **`store-templates/`**, **`legal/`** — Workflows GitHub Actions, checklists de lojas e documentos legais.
 
 ## Comandos
 
 ```bash
-npm test            # Executa a suíte completa via node --test
+npm run build         # Compila dist/ (.js + .d.ts) para consumo via tsc/Node
+npm test              # Executa a suíte completa via node --test
+npm run test:coverage # Executa testes com relatório de cobertura
 npm run verify:vector # Valida o vetor de teste 625877 do Pareamento v2
-npm run typecheck   # Checagem TypeScript estrita (tsc --noEmit)
-```
+npm run typecheck     # Checagem TypeScript estrita (tsc --noEmit)
 
-No fluxo `pairFromQr`, passe `meshDnsSuffix` quando disponível para priorizar o DNS da rede. Em LAN, forneça `pinnedFetch(route, fingerprint)` com um transporte nativo que valide o SHA-256 do certificado folha antes de enviar dados e recuse redirecionamentos. O cliente ignora a rota LAN se esse transporte estiver ausente.
+# Suíte de conformidade black-box contra qualquer servidor HTTP da suite:
+node bin/suite-conformance.mjs --url https://host:porta [--demo] [--json]
+```

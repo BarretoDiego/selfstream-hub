@@ -1,14 +1,16 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname } from "node:path";
 import {
+  buildPairingUri,
   computeVerificationCode,
   constantTimeHexEquals,
   generateDeviceToken,
   generatePairSecret,
   NONCE_HEX_RE,
   SECRET_HEX_RE,
+  sha256Hex,
 } from "./pairing.ts";
 
 /**
@@ -128,9 +130,6 @@ export class PairingError extends Error {
   }
 }
 
-const sha256Hex = (value: string): string =>
-  createHash("sha256").update(value, "utf8").digest("hex");
-
 function cleanText(raw: unknown, fallback: string, maxLen: number): string {
   const s = typeof raw === "string" ? raw : "";
   const cleaned = s.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, maxLen);
@@ -167,16 +166,30 @@ export class SlidingWindowRateLimiter {
   }
 }
 
+function firstHeaderValue(
+  headers: Record<string, string | string[] | undefined>,
+  name: string,
+): string | undefined {
+  const lower = name.toLowerCase();
+  for (const [k, v] of Object.entries(headers)) {
+    if (k.toLowerCase() === lower) {
+      return Array.isArray(v) ? v.join(", ") : v;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Extrai o IP do cliente respeitando o último salto de `X-Forwarded-For` quando
- * a conexão vem de loopback (ex.: atrás de `tailscale serve`).
+ * a conexão vem de loopback (ex.: atrás de `tailscale serve` ou Caddy).
  */
-export function extractClientIp(req: IncomingMessage): string {
-  const remote = req.socket?.remoteAddress || "127.0.0.1";
-  const isLoopbackRemote =
-    remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1";
-  const xff = req.headers["x-forwarded-for"];
-  if (isLoopbackRemote && typeof xff === "string" && xff.trim()) {
+export function extractClientIpFromHeaders(
+  remoteAddress: string | undefined,
+  headers: Record<string, string | string[] | undefined>,
+): string {
+  const remote = remoteAddress || "127.0.0.1";
+  const xff = firstHeaderValue(headers, "x-forwarded-for");
+  if (isLoopbackAddress(remote) && typeof xff === "string" && xff.trim()) {
     const hops = xff
       .split(",")
       .map((s) => s.trim())
@@ -184,6 +197,23 @@ export function extractClientIp(req: IncomingMessage): string {
     if (hops.length > 0) return hops[hops.length - 1];
   }
   return remote;
+}
+
+/**
+ * Extrai o IP do cliente de um `IncomingMessage` Node respeitando o último salto
+ * de `X-Forwarded-For` quando a conexão vem de loopback.
+ */
+export function extractClientIp(req: IncomingMessage): string {
+  return extractClientIpFromHeaders(req.socket?.remoteAddress, req.headers);
+}
+
+export function extractBearerFromHeaders(
+  headers: Record<string, string | string[] | undefined>,
+): string | null {
+  const header = firstHeaderValue(headers, "authorization");
+  if (typeof header !== "string") return null;
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1].trim() : null;
 }
 
 export function isLoopbackAddress(address: string | undefined): boolean {
@@ -346,9 +376,10 @@ export class PairingV2Server {
       id: randomBytes(16).toString("hex"),
       secretHash: active.hash,
       device: cleanText(input.device, "Dispositivo", 64),
-      platform: typeof input.platform === "string" && input.platform.trim()
-        ? cleanText(input.platform, "", 32) || undefined
-        : undefined,
+      platform:
+        typeof input.platform === "string" && input.platform.trim()
+          ? cleanText(input.platform, "", 32) || undefined
+          : undefined,
       code: computeVerificationCode(secret, nonce),
       createdAt: now,
       expiresAt,
@@ -482,7 +513,37 @@ export class PairingV2Server {
   }
 }
 
-export interface PairingHttpHandlerOptions {
+// ---------- Camada HTTP Framework-Neutra (Node / Express / Fastify) ----------
+
+export interface NeutralHttpRequest {
+  method: string;
+  url: string;
+  headers: Record<string, string | string[] | undefined>;
+  remoteAddress?: string;
+  /** Corpo já parseado (Express/Fastify) ou string/Buffer bruto. */
+  body?: unknown;
+  /** Leitor lazy para streams brutos (Node `IncomingMessage`). */
+  readBody?: () => Promise<string | Buffer>;
+}
+
+export interface NeutralHttpResponse {
+  status: number;
+  headers: Record<string, string>;
+  body: unknown;
+}
+
+export interface PairingQrConfig {
+  /** Esquema do app (ex.: `"fototeca"`). Padrão: `serverInfo.app`. */
+  scheme?: string;
+  /** Nome legível do servidor no QR. Padrão: `serverInfo.name`. */
+  name?: string;
+  /** URLs HTTPS em ordem de preferência (mesh -> LAN -> domínio próprio). */
+  urls: readonly string[] | (() => readonly string[]);
+  /** Fingerprint SHA-256 (obrigatório quando houver rota LAN/IP). */
+  fp?: string | (() => string | undefined);
+}
+
+export interface PairingRouterOptions {
   pairing: PairingV2Server;
   serverInfo: {
     name: string;
@@ -490,14 +551,78 @@ export interface PairingHttpHandlerOptions {
     version: string;
     capabilities: string[];
   };
+  /** Se configurado, `POST /v1/admin/pair/secret` também devolve `uri` (QR v2 sem segredos). */
+  qr?: PairingQrConfig;
   now?: () => number;
   claimRateLimiter?: SlidingWindowRateLimiter;
   pollRateLimiter?: SlidingWindowRateLimiter;
   /** Permite autorizar rotas admin também por uma função customizada (ex.: sessão web owner). */
+  isExtraAdmin?: (req: NeutralHttpRequest) => boolean;
+}
+
+export interface PairingHttpHandlerOptions extends Omit<PairingRouterOptions, "isExtraAdmin"> {
+  /** Permite autorizar rotas admin também por uma função customizada (ex.: sessão web owner). */
   isExtraAdmin?: (req: IncomingMessage) => boolean;
 }
 
-async function readJsonBody(req: IncomingMessage, maxBytes = 16 * 1024): Promise<Record<string, unknown>> {
+export interface ExpressLikeRequest {
+  method?: string;
+  url?: string;
+  originalUrl?: string;
+  headers: Record<string, string | string[] | undefined>;
+  socket?: { remoteAddress?: string };
+  ip?: string;
+  body?: unknown;
+}
+
+export interface ExpressLikeResponse {
+  status(code: number): ExpressLikeResponse;
+  set?(headers: Record<string, string>): unknown;
+  setHeader?(name: string, value: string): unknown;
+  json(body: unknown): unknown;
+}
+
+export type ExpressLikeNext = (err?: unknown) => void;
+
+export interface ExpressLikeApp {
+  get(path: string, handler: (req: ExpressLikeRequest, res: ExpressLikeResponse, next: ExpressLikeNext) => unknown): unknown;
+  post(path: string, handler: (req: ExpressLikeRequest, res: ExpressLikeResponse, next: ExpressLikeNext) => unknown): unknown;
+  delete(path: string, handler: (req: ExpressLikeRequest, res: ExpressLikeResponse, next: ExpressLikeNext) => unknown): unknown;
+}
+
+export interface FastifyLikeRequest {
+  method: string;
+  url: string;
+  headers: Record<string, string | string[] | undefined>;
+  ip?: string;
+  raw?: { socket?: { remoteAddress?: string } };
+  body?: unknown;
+}
+
+export interface FastifyLikeReply {
+  code(statusCode: number): FastifyLikeReply;
+  headers(values: Record<string, string>): FastifyLikeReply;
+  send(payload: unknown): unknown;
+}
+
+export interface FastifyLikeInstance {
+  route(opts: {
+    method: "GET" | "POST" | "DELETE";
+    url: string;
+    handler: (req: FastifyLikeRequest, reply: FastifyLikeReply) => Promise<unknown> | unknown;
+  }): unknown;
+}
+
+const JSON_NO_STORE_HEADERS: Record<string, string> = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+};
+
+function jsonResponse(status: number, body: unknown): NeutralHttpResponse {
+  return { status, headers: { ...JSON_NO_STORE_HEADERS }, body };
+}
+
+async function readStreamBuffer(req: IncomingMessage, maxBytes = 16 * 1024): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let total = 0;
   for await (const chunk of req) {
@@ -508,35 +633,67 @@ async function readJsonBody(req: IncomingMessage, maxBytes = 16 * 1024): Promise
     }
     chunks.push(buf);
   }
-  if (total === 0) return {};
-  try {
-    const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    throw new PairingError("invalid_json", "Corpo JSON inválido.", 400);
+  return Buffer.concat(chunks);
+}
+
+async function resolveJsonBody(
+  req: NeutralHttpRequest,
+  maxBytes = 16 * 1024,
+): Promise<Record<string, unknown>> {
+  let raw = req.body;
+  if (raw === undefined && req.readBody) {
+    raw = await req.readBody();
   }
+  if (raw === undefined || raw === null || raw === "") {
+    return {};
+  }
+  if (Buffer.isBuffer(raw)) {
+    if (raw.length === 0) return {};
+    if (raw.length > maxBytes) {
+      throw new PairingError("payload_too_large", "Payload excede o limite permitido.", 413);
+    }
+    raw = raw.toString("utf8");
+  }
+  if (typeof raw === "string") {
+    if (Buffer.byteLength(raw, "utf8") > maxBytes) {
+      throw new PairingError("payload_too_large", "Payload excede o limite permitido.", 413);
+    }
+    if (!raw.trim()) return {};
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {};
+    } catch {
+      throw new PairingError("invalid_json", "Corpo JSON inválido.", 400);
+    }
+  }
+  if (typeof raw === "object" && !Array.isArray(raw)) {
+    return raw as Record<string, unknown>;
+  }
+  return {};
 }
 
-function sendJson(res: ServerResponse, status: number, body: unknown): true {
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-  });
-  res.end(JSON.stringify(body));
-  return true;
-}
-
-function extractBearer(req: IncomingMessage): string | null {
-  const header = req.headers.authorization;
-  if (typeof header !== "string") return null;
-  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-  return match ? match[1].trim() : null;
+export function isAdminNeutralRequest(
+  req: NeutralHttpRequest,
+  pairing: PairingV2Server,
+  isExtraAdmin?: (req: NeutralHttpRequest) => boolean,
+): boolean {
+  const xff = firstHeaderValue(req.headers, "x-forwarded-for");
+  if (isLoopbackAddress(req.remoteAddress) && !xff) {
+    return true;
+  }
+  const bearer = extractBearerFromHeaders(req.headers);
+  if (bearer) {
+    const device = pairing.authenticateToken(bearer);
+    if (device?.role === "owner") return true;
+  }
+  if (isExtraAdmin?.(req)) return true;
+  return false;
 }
 
 /**
- * Handler HTTP plugável para rotas do Pareamento v2:
+ * Router framework-neutro para todas as rotas do Pareamento v2:
  * - POST /v1/pair/claim
  * - GET  /v1/pair/claim/:id
  * - POST /v1/pair/claim/:id/ack
@@ -548,85 +705,80 @@ function extractBearer(req: IncomingMessage): string | null {
  * - GET  /v1/admin/devices
  * - DELETE /v1/admin/devices/:id
  *
- * Retorna `true` se a rota foi tratada, `false` caso contrário.
+ * Retorna `NeutralHttpResponse` se a rota pertence ao Pareamento v2, ou `null` caso contrário.
  */
-export function createPairingHttpHandler(opts: PairingHttpHandlerOptions) {
+export function createPairingRouter(opts: PairingRouterOptions) {
   const now = opts.now ?? Date.now;
   const claimLimiter =
     opts.claimRateLimiter ?? new SlidingWindowRateLimiter(DEFAULT_CLAIM_RATE_LIMIT, 60_000, now);
   const pollLimiter =
     opts.pollRateLimiter ?? new SlidingWindowRateLimiter(DEFAULT_POLL_RATE_LIMIT, 60_000, now);
 
-  const isAdmin = (req: IncomingMessage): boolean => {
-    const remote = req.socket?.remoteAddress;
-    // Loopback direto sem X-Forwarded-For vindo de proxy externo
-    if (isLoopbackAddress(remote) && !req.headers["x-forwarded-for"]) {
-      return true;
-    }
-    const bearer = extractBearer(req);
-    if (bearer) {
-      const device = opts.pairing.authenticateToken(bearer);
-      if (device?.role === "owner") return true;
-    }
-    if (opts.isExtraAdmin?.(req)) return true;
-    return false;
-  };
-
-  return async function handlePairingRequest(
-    req: IncomingMessage,
-    res: ServerResponse,
-  ): Promise<boolean> {
-    const method = req.method || "GET";
+  return async function routePairingRequest(
+    req: NeutralHttpRequest,
+  ): Promise<NeutralHttpResponse | null> {
+    const method = (req.method || "GET").toUpperCase();
     const parsedUrl = new URL(req.url || "/", "http://127.0.0.1");
     const pathname = parsedUrl.pathname;
 
-    if (!pathname.startsWith("/v1/pair") && !pathname.startsWith("/v1/admin/pair") && !pathname.startsWith("/v1/admin/devices")) {
-      return false;
+    if (
+      !pathname.startsWith("/v1/pair") &&
+      !pathname.startsWith("/v1/admin/pair") &&
+      !pathname.startsWith("/v1/admin/devices")
+    ) {
+      return null;
     }
 
     try {
-      const ip = extractClientIp(req);
+      const ip = extractClientIpFromHeaders(req.remoteAddress, req.headers);
 
       // 1. POST /v1/pair/claim
       if (pathname === "/v1/pair/claim" && method === "POST") {
         if (!claimLimiter.allow(ip)) {
-          return sendJson(res, 429, { error: "rate_limited", message: "Muitas tentativas de pareamento; aguarde." });
+          return jsonResponse(429, {
+            error: "rate_limited",
+            message: "Muitas tentativas de pareamento; aguarde.",
+          });
         }
-        const payload = await readJsonBody(req);
+        const payload = await resolveJsonBody(req);
         const result = opts.pairing.claim(payload);
-        return sendJson(res, 202, result);
+        return jsonResponse(202, result);
       }
 
       // 2. POST /v1/pair/claim/:id/ack
       const ackMatch = /^\/v1\/pair\/claim\/([0-9a-f]{32})\/ack$/.exec(pathname);
       if (ackMatch && method === "POST") {
         if (!pollLimiter.allow(ip)) {
-          return sendJson(res, 429, { error: "rate_limited", message: "Muitas consultas; aguarde." });
+          return jsonResponse(429, { error: "rate_limited", message: "Muitas consultas; aguarde." });
         }
-        const secret = String(req.headers["x-pair-secret"] || "");
+        const secret = firstHeaderValue(req.headers, "x-pair-secret") ?? "";
         opts.pairing.ack(ackMatch[1], secret);
-        return sendJson(res, 200, { ok: true });
+        return jsonResponse(200, { ok: true });
       }
 
       // 3. GET /v1/pair/claim/:id
       const pollMatch = /^\/v1\/pair\/claim\/([0-9a-f]{32})$/.exec(pathname);
       if (pollMatch && method === "GET") {
         if (!pollLimiter.allow(ip)) {
-          return sendJson(res, 429, { error: "rate_limited", message: "Muitas consultas; aguarde." });
+          return jsonResponse(429, { error: "rate_limited", message: "Muitas consultas; aguarde." });
         }
-        const secret = String(req.headers["x-pair-secret"] || parsedUrl.searchParams.get("secret") || "");
+        const secret =
+          firstHeaderValue(req.headers, "x-pair-secret") ?? parsedUrl.searchParams.get("secret") ?? "";
         const result = opts.pairing.poll(pollMatch[1], secret);
-        return sendJson(res, 200, result);
+        return jsonResponse(200, result);
       }
 
       // 4. GET /v1/pair (Bearer)
       if (pathname === "/v1/pair" && method === "GET") {
-        const bearer = extractBearer(req);
+        const bearer = extractBearerFromHeaders(req.headers);
         const device = bearer ? opts.pairing.authenticateToken(bearer) : null;
         if (!device) {
-          return sendJson(res, 401, { error: "unauthorized", message: "Token de dispositivo inválido ou revogado." });
+          return jsonResponse(401, {
+            error: "unauthorized",
+            message: "Token de dispositivo inválido ou revogado.",
+          });
         }
-        return sendJson(res, 200, {
+        return jsonResponse(200, {
           name: opts.serverInfo.name,
           app: opts.serverInfo.app,
           version: opts.serverInfo.version,
@@ -638,51 +790,203 @@ export function createPairingHttpHandler(opts: PairingHttpHandlerOptions) {
 
       // 5. Rotas administrativas
       if (pathname.startsWith("/v1/admin/")) {
-        if (!isAdmin(req)) {
-          return sendJson(res, 403, { error: "forbidden", message: "Acesso administrativo restrito a localhost ou owner." });
+        if (!isAdminNeutralRequest(req, opts.pairing, opts.isExtraAdmin)) {
+          return jsonResponse(403, {
+            error: "forbidden",
+            message: "Acesso administrativo restrito a localhost ou owner.",
+          });
         }
 
         if (pathname === "/v1/admin/pair/secret" && method === "POST") {
-          return sendJson(res, 201, opts.pairing.createSecret());
+          const created = opts.pairing.createSecret();
+          let uri: string | undefined;
+          if (opts.qr) {
+            const urls = [
+              ...(typeof opts.qr.urls === "function" ? opts.qr.urls() : opts.qr.urls),
+            ];
+            const fp = typeof opts.qr.fp === "function" ? opts.qr.fp() : opts.qr.fp;
+            if (urls.length > 0) {
+              uri = buildPairingUri({
+                scheme: (opts.qr.scheme ?? opts.serverInfo.app).replace(/:\/\/pair$/, ""),
+                version: 2,
+                name: opts.qr.name ?? opts.serverInfo.name,
+                pair: created.secret,
+                urls,
+                ...(fp ? { fp } : {}),
+              });
+            }
+          }
+          return jsonResponse(201, uri ? { ...created, uri } : created);
         }
         if (pathname === "/v1/admin/pair/pending" && method === "GET") {
-          return sendJson(res, 200, { pending: opts.pairing.pending() });
+          return jsonResponse(200, { pending: opts.pairing.pending() });
         }
         const approveMatch = /^\/v1\/admin\/pair\/approve\/([0-9a-f]{32})$/.exec(pathname);
         if (approveMatch && method === "POST") {
-          const body = await readJsonBody(req);
+          const body = await resolveJsonBody(req);
           const role = body.role === "friend" ? "friend" : "owner";
           const user =
             body.user && typeof body.user === "object" && !Array.isArray(body.user)
               ? (body.user as PairedUserInfo)
               : undefined;
           const device = opts.pairing.approve(approveMatch[1], { role, user });
-          return sendJson(res, 200, { device });
+          return jsonResponse(200, { device });
         }
         const denyMatch = /^\/v1\/admin\/pair\/deny\/([0-9a-f]{32})$/.exec(pathname);
         if (denyMatch && method === "POST") {
           opts.pairing.deny(denyMatch[1]);
-          return sendJson(res, 200, { ok: true });
+          return jsonResponse(200, { ok: true });
         }
         if (pathname === "/v1/admin/devices" && method === "GET") {
-          return sendJson(res, 200, { devices: opts.pairing.devices() });
+          return jsonResponse(200, { devices: opts.pairing.devices() });
         }
         const revokeMatch = /^\/v1\/admin\/devices\/([0-9a-f]{16})$/.exec(pathname);
         if (revokeMatch && method === "DELETE") {
           const revoked = opts.pairing.revoke(revokeMatch[1]);
-          return sendJson(res, revoked ? 200 : 404, { ok: revoked });
+          return jsonResponse(revoked ? 200 : 404, { ok: revoked });
         }
       }
 
-      return sendJson(res, 404, { error: "not_found", message: "Rota de pareamento não encontrada." });
+      return jsonResponse(404, { error: "not_found", message: "Rota de pareamento não encontrada." });
     } catch (err) {
       if (err instanceof PairingError) {
-        return sendJson(res, err.status, { error: err.code, message: err.message });
+        return jsonResponse(err.status, { error: err.code, message: err.message });
       }
-      return sendJson(res, 500, {
+      return jsonResponse(500, {
         error: "internal_error",
         message: err instanceof Error ? err.message : "Erro interno no pareamento.",
       });
     }
   };
+}
+
+/**
+ * Handler HTTP Node (`IncomingMessage`/`ServerResponse`) plugável para rotas do Pareamento v2.
+ * Retorna `true` se a rota foi tratada, `false` caso contrário.
+ */
+export function createPairingHttpHandler(opts: PairingHttpHandlerOptions) {
+  const rawMap = new WeakMap<NeutralHttpRequest, IncomingMessage>();
+  const router = createPairingRouter({
+    pairing: opts.pairing,
+    serverInfo: opts.serverInfo,
+    qr: opts.qr,
+    now: opts.now,
+    claimRateLimiter: opts.claimRateLimiter,
+    pollRateLimiter: opts.pollRateLimiter,
+    isExtraAdmin: opts.isExtraAdmin
+      ? (neutralReq) => {
+          const raw = rawMap.get(neutralReq);
+          return raw ? opts.isExtraAdmin!(raw) : false;
+        }
+      : undefined,
+  });
+
+  return async function handlePairingRequest(
+    req: IncomingMessage,
+    res: ServerResponse,
+  ): Promise<boolean> {
+    const neutralReq: NeutralHttpRequest = {
+      method: req.method || "GET",
+      url: req.url || "/",
+      headers: req.headers,
+      remoteAddress: req.socket?.remoteAddress,
+      readBody: () => readStreamBuffer(req),
+    };
+    rawMap.set(neutralReq, req);
+
+    const out = await router(neutralReq);
+    if (!out) return false;
+    res.writeHead(out.status, out.headers);
+    res.end(JSON.stringify(out.body));
+    return true;
+  };
+}
+
+function sendExpressResponse(res: ExpressLikeResponse, out: NeutralHttpResponse): void {
+  if (typeof res.set === "function") {
+    res.set(out.headers);
+  } else if (typeof res.setHeader === "function") {
+    for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);
+  }
+  res.status(out.status).json(out.body);
+}
+
+/** Middleware Express (4/5) para todas as rotas de Pareamento v2 (`/v1/pair*`, `/v1/admin/*`). */
+export function createExpressPairingMiddleware(opts: PairingRouterOptions) {
+  const router = createPairingRouter(opts);
+  return async function expressPairingMiddleware(
+    req: ExpressLikeRequest,
+    res: ExpressLikeResponse,
+    next: ExpressLikeNext,
+  ): Promise<void> {
+    try {
+      const out = await router({
+        method: req.method || "GET",
+        url: req.originalUrl || req.url || "/",
+        headers: req.headers,
+        remoteAddress: req.socket?.remoteAddress ?? req.ip,
+        body: req.body,
+      });
+      if (!out) {
+        next();
+        return;
+      }
+      sendExpressResponse(res, out);
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
+const CANONICAL_PAIRING_ROUTES: ReadonlyArray<{ method: "GET" | "POST" | "DELETE"; url: string }> = [
+  { method: "POST", url: "/v1/pair/claim" },
+  { method: "GET", url: "/v1/pair/claim/:id" },
+  { method: "POST", url: "/v1/pair/claim/:id/ack" },
+  { method: "GET", url: "/v1/pair" },
+  { method: "POST", url: "/v1/admin/pair/secret" },
+  { method: "GET", url: "/v1/admin/pair/pending" },
+  { method: "POST", url: "/v1/admin/pair/approve/:id" },
+  { method: "POST", url: "/v1/admin/pair/deny/:id" },
+  { method: "GET", url: "/v1/admin/devices" },
+  { method: "DELETE", url: "/v1/admin/devices/:id" },
+];
+
+/** Monta todas as rotas canônicas do Pareamento v2 diretamente em uma app Express. */
+export function mountExpressPairingRoutes(app: ExpressLikeApp, opts: PairingRouterOptions): void {
+  const middleware = createExpressPairingMiddleware(opts);
+  for (const r of CANONICAL_PAIRING_ROUTES) {
+    if (r.method === "GET") app.get(r.url, middleware);
+    else if (r.method === "POST") app.post(r.url, middleware);
+    else app.delete(r.url, middleware);
+  }
+}
+
+/** Registra todas as rotas canônicas do Pareamento v2 em uma instância Fastify (4/5). */
+export function registerFastifyPairingRoutes(
+  fastify: FastifyLikeInstance,
+  opts: PairingRouterOptions,
+): void {
+  const router = createPairingRouter(opts);
+  for (const r of CANONICAL_PAIRING_ROUTES) {
+    fastify.route({
+      method: r.method,
+      url: r.url,
+      handler: async (req, reply) => {
+        const out = await router({
+          method: req.method,
+          url: req.url,
+          headers: req.headers,
+          remoteAddress: req.raw?.socket?.remoteAddress ?? req.ip,
+          body: req.body,
+        });
+        if (!out) {
+          return reply
+            .code(404)
+            .headers(JSON_NO_STORE_HEADERS)
+            .send({ error: "not_found", message: "Rota de pareamento não encontrada." });
+        }
+        return reply.code(out.status).headers(out.headers).send(out.body);
+      },
+    });
+  }
 }

@@ -71,6 +71,8 @@ export interface DiscoveryClientOptions {
   tailscaleBin?: string;
   /** Lista de portas canônicas para sondar em cada peer da rede mesh. */
   ports?: readonly number[];
+  /** Override injetável para testes determinísticos de `tailscale status --json`. */
+  execTailscaleStatus?: () => Promise<string>;
 }
 
 function normalizeSuffix(raw: unknown): string | undefined {
@@ -174,21 +176,27 @@ export class TailnetDiscoveryClient {
   readonly #timeoutMs: number;
   readonly #tailscaleBin: string;
   readonly #ports: readonly number[];
+  readonly #execTailscaleStatus?: () => Promise<string>;
 
   constructor(opts: DiscoveryClientOptions = {}) {
     this.#fetch = opts.fetch ?? (globalThis.fetch as unknown as DiscoveryFetchLike);
     this.#timeoutMs = opts.timeoutMs ?? 2500;
     this.#tailscaleBin = opts.tailscaleBin ?? process.env.TAILSCALE_BIN ?? "tailscale";
     this.#ports = opts.ports ?? CANONICAL_SUITE_DISCOVERY_PORTS.map((entry) => entry.port);
+    this.#execTailscaleStatus = opts.execTailscaleStatus;
   }
 
   /** Consulta o CLI local do Tailscale e devolve modo (tailscale/headscale), MagicDNSSuffix e peers online. */
   async getNetworkInfo(): Promise<TailnetNetworkInfo> {
-    const { stdout } = await execFileAsync(this.#tailscaleBin, ["status", "--json"], {
-      timeout: this.#timeoutMs,
-      maxBuffer: 2 * 1024 * 1024,
-      windowsHide: true,
-    });
+    const stdout = this.#execTailscaleStatus
+      ? await this.#execTailscaleStatus()
+      : (
+          await execFileAsync(this.#tailscaleBin, ["status", "--json"], {
+            timeout: this.#timeoutMs,
+            maxBuffer: 2 * 1024 * 1024,
+            windowsHide: true,
+          })
+        ).stdout;
     const info = parseTailscaleNetworkInfo(stdout);
     return { ...info, peers: info.peers.filter((peer) => peer.online) };
   }
@@ -298,5 +306,22 @@ export class TailnetDiscoveryClient {
       .filter((item): item is DiscoveredSuiteService => item !== null)
       .filter((item) => !opts.appFilter || item.manifest.app === opts.appFilter)
       .sort((a, b) => Number(b.healthy) - Number(a.healthy) || a.latencyMs - b.latencyMs);
+  }
+}
+
+/**
+ * Lê dinamicamente o `MagicDNSSuffix` a partir de `tailscale status --json`
+ * (compatível com Modo Easy Tailscale e Modo Full Self-Hosted Headscale).
+ * Retorna `undefined` caso o CLI não esteja disponível ou sem sufixo configurado.
+ */
+export async function detectMeshDnsSuffix(
+  opts: Pick<DiscoveryClientOptions, "tailscaleBin" | "timeoutMs" | "execTailscaleStatus"> = {},
+): Promise<string | undefined> {
+  try {
+    const client = new TailnetDiscoveryClient(opts);
+    const info = await client.getNetworkInfo();
+    return info.magicDnsSuffix;
+  } catch {
+    return undefined;
   }
 }

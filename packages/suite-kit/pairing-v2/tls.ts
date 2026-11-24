@@ -96,7 +96,7 @@ function classifyIPv4(ip: string): RouteKind {
     return "public";
   }
   const [a, b] = parts;
-  if (a === 127) return "loopback";
+  if (a === 127 || a === 0) return "loopback";
   if (a === 10) return "lan-rfc1918";
   if (a === 172 && b >= 16 && b <= 31) return "lan-rfc1918";
   if (a === 192 && b === 168) return "lan-rfc1918";
@@ -130,7 +130,7 @@ function expandFirstIPv6Hextet(ipv6: string): number | null {
 
 function classifyIPv6(rawIp: string): RouteKind {
   const ip = rawIp.split("%")[0].toLowerCase();
-  if (ip === "::1" || ip === "0:0:0:0:0:0:0:1") return "loopback";
+  if (ip === "::1" || ip === "::" || ip === "0:0:0:0:0:0:0:1" || ip === "0:0:0:0:0:0:0:0") return "loopback";
 
   const mappedV4 = extractMappedIPv4(ip);
   if (mappedV4) return classifyIPv4(mappedV4);

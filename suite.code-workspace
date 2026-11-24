@@ -5,12 +5,32 @@
       "path": "."
     },
     {
+      "name": "Núcleo (Suite Hub)",
+      "path": "apps/nucleo"
+    },
+    {
       "name": "Fototeca",
       "path": "apps/fototeca"
     },
     {
       "name": "Cinemateca",
       "path": "apps/cinemateca"
+    },
+    {
+      "name": "Arquivoteca",
+      "path": "apps/arquivoteca"
+    },
+    {
+      "name": "Caderno",
+      "path": "apps/caderno"
+    },
+    {
+      "name": "Hemeroteca",
+      "path": "apps/hemeroteca"
+    },
+    {
+      "name": "Agenda",
+      "path": "apps/agenda"
     },
     {
       "name": "Biblioteca",
@@ -31,6 +51,10 @@
     {
       "name": "Network Console",
       "path": "apps/network-console"
+    },
+    {
+      "name": "Portal (Site & Docs)",
+      "path": "apps/portal"
     }
   ],
   "settings": {

@@ -13,35 +13,49 @@
 
 ## 2. Higiene para Publicação Pública / Lojas
 
-Antes de qualquer build de loja ou abertura pública do repositório, validar:
+Antes de qualquer build de loja ou abertura pública do repositório, validar (e conferir via `node scripts/suite-audit.mjs`):
 - [ ] Zero URLs hardcoded da sua tailnet (`*.sua-tailnet.ts.net`), IPs locais ou e-mails pessoais no build padrão.
 - [ ] Builds pessoais com pré-configuração devem usar flavor/env separado (`APP_FLAVOR=personal`), nunca entrando nos artefatos de loja.
 - [ ] Política de privacidade pública (sem coleta de telemetria, sem anúncios, dados trafegam apenas entre o dispositivo e o servidor escolhido pelo usuário) — template em `packages/suite-kit/legal/PRIVACY_POLICY_TEMPLATE.md`.
-- [ ] Conta demo / modo demonstração offline (`DEMO_MODE=1`) para revisores da Apple App Store e Google Play conseguirem testar o app sem precisar de um homelab configurado!
+- [ ] Conta demo / modo demonstração offline (`DEMO_MODE=1`) para revisores da Apple App Store e Google Play conseguirem testar o app sem precisar de um homelab configurado — guia em `packages/suite-kit/store-templates/demo-mode-guide.md`.
 
-## 3. Padronização de Identificadores de Pacote
+## 3. Padronização de Identificadores de Pacote (12 Apps)
 
 | App | Bundle ID / Application ID | Esquema Deep Link |
 |---|---|---|
+| Núcleo | `dev.barreto.nucleo` | `nucleo://` |
 | Dita | `dev.barreto.dita` | `dita://` |
 | Discoteca | `dev.barreto.discoteca` | `discoteca://` |
 | Biblioteca | `dev.barreto.biblioteca` | `biblioteca://` |
 | Fototeca | `dev.barreto.fototeca` | `fototeca://` |
 | Cinemateca | `dev.barreto.cinemateca` | `cinemateca://` |
+| Arquivoteca | `dev.barreto.arquivoteca` | `arquivoteca://` |
+| Caderno | `dev.barreto.caderno` | `caderno://` |
+| Hemeroteca | `dev.barreto.hemeroteca` | `hemeroteca://` |
+| Agenda | `dev.barreto.agenda` | `agenda://` |
 | HomeLab | `dev.barreto.homelab` | `homelab://` |
 | Network Console | `dev.barreto.networkconsole` | `netconsole://` |
 
 ## 4. Pipeline CI/CD Padrão (GitHub Actions)
 
-Cada repositório da suite deve incluir:
-1. **`.github/workflows/ci.yml`** (em todo PR e push em `main`):
+Templates reutilizáveis prontos em `packages/suite-kit/ci-templates/`. Cada repositório da suite deve incluir:
+1. **`.github/workflows/ci.yml`** (em todo PR e push em `main`, baseado em `ci-standard.yml`):
    - Typecheck + Lint + Testes unitários (server, web, mobile, desktop).
-   - Verificação de ausência de segredos (`gitleaks` / regex de tailnet pessoal).
-   - Validação do vetor de teste do **Pareamento v2**.
-2. **`.github/workflows/release-server.yml`** (em tags `v*`):
+   - Verificação de `LICENSE` AGPL-3.0-or-later e ausência de segredos (`gitleaks` + regex de tailnet pessoal).
+   - Validação do vetor de teste `625877` do **Pareamento v2**.
+2. **`.github/workflows/release-server.yml`** (em tags `v*`, baseado em `release-docker-ghcr.yml`):
    - Build multi-arch (`linux/amd64`, `linux/arm64` para Raspberry Pi) e publicação no **GHCR** (`ghcr.io/barretodiego/<app>`).
-3. **`.github/workflows/release-mobile.yml`** (em tags `v*` ou manual):
+3. **`.github/workflows/release-mobile.yml`** (em tags `v*` ou manual, baseado em `release-mobile-stores.yml`):
    - Android: build assinado de `.aab` (Google Play Internal/Production via Fastlane ou EAS) e `.apk` (GitHub Releases + F-Droid/Obtainium).
-   - iOS: build assinado `.ipa` + upload automático para TestFlight / App Store Connect via EAS ou Xcode Cloud / Fastlane.
-4. **`.github/workflows/release-desktop.yml`** (em tags `v*`):
-   - macOS universal `.dmg` (com assinatura/notarização quando certificado Developer ID estiver configurado nos secrets), Linux `.deb` + `AppImage`, Windows `.msi` + atualização opcional de fórmula no Homebrew Tap (`BarretoDiego/homebrew-tap`).
+   - iOS: build assinado `.ipa` + upload automático para TestFlight / App Store Connect via EAS ou Fastlane.
+4. **`.github/workflows/release-desktop.yml`** (em tags `v*`, baseado em `release-desktop.yml`):
+   - macOS universal `.dmg`, Linux `.deb` + `AppImage`, Windows `.msi` + atualização opcional de fórmula no Homebrew Tap (`BarretoDiego/homebrew-tap`).
+
+## 5. Templates de Metadados de Lojas
+
+Disponíveis em `packages/suite-kit/store-templates/`:
+- `app-store-connect.md` (Apple App Store & TestFlight)
+- `google-play-console.md` (Google Play Console & Fastlane Supply)
+- `fdroid-obtainium.md` (F-Droid FOSS & Obtainium GitHub Releases)
+- `privacy-nutrition-labels.md` (App Privacy + Google Play Data Safety)
+- `demo-mode-guide.md` (`DEMO_MODE=1` para revisão das lojas)

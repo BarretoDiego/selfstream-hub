@@ -36,6 +36,21 @@ const APPS_DIR = path.join(SUITE_ROOT, "apps");
 const DEVELOPER_ROOT = path.join(os.homedir(), "Developer");
 const DEV_SYNC_DIR = path.join(os.homedir(), ".local", "share", "dev-sync");
 
+const CANONICAL_SUITE_APPS = [
+  "nucleo",
+  "fototeca",
+  "cinemateca",
+  "arquivoteca",
+  "caderno",
+  "hemeroteca",
+  "agenda",
+  "biblioteca",
+  "discoteca",
+  "dita",
+  "homelab",
+  "network-console",
+];
+
 const SKIP_DIRS = new Set([
   ".git",
   "node_modules",
@@ -426,9 +441,18 @@ function checkGitAndDevSync(entryPath, realPath, devSync) {
       devSyncStatus = `git-remote (${remoteKey})`;
     }
   } else if (devSync.mirrors.has(relFromDev)) {
-    devSyncStatus = homelabMirrorUrl ? "homelab-mirror (ok)" : "mirrors.txt (remote pendente)";
+    devSyncStatus = homelabMirrorUrl ? "homelab-mirror (ok)" : "mirrors.txt (aguardando dev-sync-mirror)";
   } else if (mirrorRel && devSync.mirrors.has(mirrorRel)) {
-    devSyncStatus = `homelab-mirror (via ${mirrorRel}; atualizar mirrors.txt se movido)`;
+    const legacyPath = path.join(DEVELOPER_ROOT, mirrorRel);
+    let legacyPointsHere = false;
+    try {
+      legacyPointsHere = existsSync(legacyPath) && realpathSync(legacyPath) === realPath;
+    } catch {
+      legacyPointsHere = false;
+    }
+    devSyncStatus = legacyPointsHere
+      ? `homelab-mirror (ok via symlink ${mirrorRel})`
+      : `homelab-mirror (via ${mirrorRel}; verificar symlink/mirrors.txt)`;
   } else if (devSync.skip.has(`NOREMOTE:${relFromDev}`)) {
     devSyncStatus = "skipped";
   } else {
@@ -487,9 +511,19 @@ function auditAllApps() {
     });
   }
 
+  const foundSet = new Set(results.map((r) => r.app));
+  const missingCanonicalApps = CANONICAL_SUITE_APPS.filter((name) => !foundSet.has(name));
+  const extraApps = results
+    .map((r) => r.app)
+    .filter((name) => !CANONICAL_SUITE_APPS.includes(name));
+
   return {
     generatedAt: new Date().toISOString(),
     suiteRoot: SUITE_ROOT,
+    canonicalAppsExpected: CANONICAL_SUITE_APPS.length,
+    canonicalAppsPresent: CANONICAL_SUITE_APPS.length - missingCanonicalApps.length,
+    missingCanonicalApps,
+    extraApps,
     apps: results,
   };
 }
@@ -502,7 +536,13 @@ function badge(ok, warn = false) {
 function renderMarkdown(report) {
   const lines = [];
   lines.push(`# Relatório de Conformidade da Suite`);
-  lines.push(`Gerado em: \`${report.generatedAt}\` | Raiz: \`${report.suiteRoot}\``);
+  lines.push(
+    `Gerado em: \`${report.generatedAt}\` | Raiz: \`${report.suiteRoot}\` | Apps canônicos: **${report.canonicalAppsPresent}/${report.canonicalAppsExpected}**` +
+      (report.extraApps.length ? ` (+ auxiliar: \`${report.extraApps.join("`, `")}\`)` : ""),
+  );
+  if (report.missingCanonicalApps.length > 0) {
+    lines.push(`> **AVISO:** Apps canônicos ausentes em \`apps/\`: \`${report.missingCanonicalApps.join("`, `")}\``);
+  }
   lines.push("");
   lines.push("| App | Licença AGPLv3 | Atribuição | Pareamento v2 | Discovery `.well-known` | Higiene Build Público | CI/CD | Store/Privacy | Git & `dev-sync` |");
   lines.push("|---|---|---|---|---|---|---|---|---|");

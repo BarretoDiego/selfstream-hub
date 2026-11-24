@@ -22,11 +22,23 @@ Todos os serviços escutam **exclusivamente em `127.0.0.1`** no homelab e são e
 | `8490–8492` | **Cinemateca** | `8490` | `4990` | Cinemateca Hub (API + Web PWA + Pairing v2 + Watch Party WS) | Sim (contas/salas compartilhadas) |
 | | | `8491` | `4991` | Cinemateca Streamer / Transcoder HLS (NVENC/VAAPI) | Via `8490` proxy |
 | | | `8492` | `4992` | Cinemateca Cataloger / Importer (Admin) | Não |
-| `8500–8502` | **Biblioteca** | `8500` | `4500` | Biblioteca Tailnet API / Catálogo Web (além de `books.example.com`) | Sim |
-| `8510` | **Suite Hub** | `8510` | `4510` | Portal de descoberta e SSO/pareamento unificado (futuro) | Opcional |
+| `8500–8502` | **Biblioteca** | `8500` | `4318` / `4500` | Biblioteca Tailnet API / Catálogo Web + KOSync (além de `books.example.com`) | Sim |
+| `8510` | **Núcleo** | `8510` | `4510` | Portal Central, Pareamento Único (SSO), Descoberta na Tailnet e Convites de Amigos | Sim (escopo convite) |
+| `8520–8522` | **Arquivoteca** | `8520` | `4520` | Arquivoteca Hub (API + Web PWA + Pairing v2 + Arquivos & Busca Full-Text) | Sim (pastas/links compartilhados) |
+| | | `8521` | `4521` | Arquivoteca OCR / Indexer Worker (Tesseract, PDF text, deduplicação SHA-256) | Não |
+| | | `8522` | `4522` | Arquivoteca Redundancy Worker (rclone → Google Drive / S3 — status/admin) | Não |
+| `8530–8532` | **Caderno** | `8530` | `4530` | Caderno Hub (API + Vault Markdown + SQLite FTS5 + SSE + Web PWA + Pairing v2) | Sim (notas/cadernos compartilhados) |
+| | | `8531` | `4531` | Caderno Semantic Worker (embeddings & Q&A local via Ollama) | Não |
+| | | `8532` | `4532` | Caderno Sync / Backup Admin | Não |
+| `8540–8542` | **Hemeroteca** | `8540` | `4540` | Hemeroteca Hub (API + Web PWA + Readability + RSS/Newsletters + Pairing v2) | Opcional (coleções compartilhadas) |
+| | | `8541` | `4541` | Hemeroteca Media Worker (`yt-dlp`, arquivamento offline de vídeos/podcasts) | Não |
+| | | `8542` | `4542` | Hemeroteca Bridges & Importer (exportação EPUB → Biblioteca / vídeo → Cinemateca) | Não |
+| `8550–8552` | **Agenda** | `8550` | `4550` | Agenda Hub (CalDAV / CardDAV + API + Web PWA + Pairing v2) | Sim (agendas compartilhadas) |
+| | | `8551` | `4551` | Agenda Recurrence / Notification Worker (lembretes, convites `.ics`, sync Caderno) | Não |
+| | | `8552` | `4552` | Agenda Backup & Admin | Não |
 
 ## Regras para Novos Serviços
 
-1. Reserve uma faixa contígua de 3–5 portas no bloco `8520+` antes de implementar.
-2. Separe sempre a **porta voltada a clientes/amigos** das **portas administrativas/importadores**.
+1. Reserve uma faixa contígua de 3–5 portas no bloco **`8560+`** antes de implementar.
+2. Separe sempre a **porta voltada a clientes/amigos** (`*0`) das **portas administrativas/workers** (`*1`, `*2`).
 3. Todo serviço deve expor `GET /healthz` (`{"ok":true}`) e `GET /.well-known/suite-service.json`.

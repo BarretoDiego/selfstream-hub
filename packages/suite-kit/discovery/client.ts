@@ -22,7 +22,11 @@ export const CANONICAL_SUITE_DISCOVERY_PORTS: ReadonlyArray<{
   { app: "fototeca", port: 8480 },
   { app: "cinemateca", port: 8490 },
   { app: "biblioteca", port: 8500 },
-  { app: "suite-hub", port: 8510 },
+  { app: "nucleo", port: 8510 },
+  { app: "arquivoteca", port: 8520 },
+  { app: "caderno", port: 8530 },
+  { app: "hemeroteca", port: 8540 },
+  { app: "agenda", port: 8550 },
 ];
 
 export interface TailnetPeer {

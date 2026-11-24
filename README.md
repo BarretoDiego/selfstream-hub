@@ -1,16 +1,39 @@
-# Suite Pessoal — Apps Proprietários Open Source sobre Tailscale & Homelab
+# Suite Pessoal — 12 Apps Open Source sobre Tailscale & Homelab
 
-Coleção integrada de aplicativos gratuitos e open source projetados para rodar no seu próprio homelab (ou computador pessoal), acessíveis de qualquer lugar pela **Tailscale**, com pareamento rápido por QR, compartilhamento seguro com amigos e controle total dos seus dados.
+Coleção integrada de **12 aplicativos gratuitos e open source** (além do **Portal** institucional) projetados para rodar no seu próprio homelab ou computador pessoal, acessíveis de qualquer lugar pela **Tailscale**, com pareamento rápido por QR (Pareamento v2), compartilhamento seguro com amigos e controle total dos seus dados.
 
 ## Apps da Suite
 
-- **Biblioteca** (`apps/biblioteca`) — Catálogo curado de livros, EPUB, audiobooks (Kokoro) e sincronização de leitura entre dispositivos.
-- **Discoteca** (`apps/discoteca`) — Streaming pessoal de música lossless (FLAC/Hi-Res via OpenSubsonic/Navidrome), podcasts, rádio e modo offline.
-- **Dita** (`apps/dita`) — Teclado Android com ditado por voz, reescrita com IA, figurinhas e área de transferência sincronizada pela rede.
-- **Fototeca** (`apps/fototeca`) — Alternativa privada ao Google Photos: backup automático dos aparelhos para o homelab, streaming leve (thumbnails/previews adaptativos) para economizar espaço local e sincronização redundante do homelab para o Google Photos.
-- **Cinemateca** (`apps/cinemateca`) — Cinema privado curado (sem o visual genérico de streaming): mostras, programação editorial, sala de projeção adaptativa, caderno de cinema e sessões compartilhadas (watch party) pela Tailscale.
+### Hub Central
+- **Núcleo** (`apps/nucleo`) — Portal central, Pareamento Único (SSO da Suite), descoberta automática na Tailnet e gestão de convites de amigos (`:8510`).
+
+### Mídia, Cultura & Leitura
+- **Biblioteca** (`apps/biblioteca`) — Catálogo curado de livros, EPUB, audiobooks (Kokoro), OPDS e sincronização de leitura (`:8500`).
+- **Discoteca** (`apps/discoteca`) — Streaming pessoal de música lossless (FLAC/Hi-Res via OpenSubsonic/Navidrome), podcasts, rádio e modo offline (`:8470–8475`).
+- **Fototeca** (`apps/fototeca`) — Alternativa privada ao Google Photos: backup automático dos aparelhos para o homelab, streaming leve adaptativo e redundância para o Google Photos (`:8480–8482`).
+- **Cinemateca** (`apps/cinemateca`) — Cinema privado curado (anti-Netflix): mostras editoriais, sala de projeção adaptativa, caderno de cinema e watch party pela Tailscale (`:8490–8492`).
+- **Hemeroteca** (`apps/hemeroteca`) — Read-it-later, feeds RSS/Atom, newsletters e vídeos offline (`yt-dlp`), com exportação para Biblioteca (EPUB) e Cinemateca (`:8540–8542`).
+
+### Produtividade, Arquivos & Voz
+- **Arquivoteca** (`apps/arquivoteca`) — Nuvem privada de arquivos e documentos (Google Drive + Paperless-ngx): deduplicação SHA-256, OCR full-text e redundância externa via rclone (`:8520–8522`).
+- **Caderno** (`apps/caderno`) — Notas, tarefas e segundo cérebro local-first em Markdown + SQLite FTS5, captura por voz via Dita e busca semântica/Q&A local com Ollama (`:8530–8532`).
+- **Agenda** (`apps/agenda`) — Calendário e contatos privados compatíveis nativamente com CalDAV/CardDAV (iOS, macOS, Android/DAVx⁵) e agendas compartilhadas (`:8550–8552`).
+- **Dita** (`apps/dita`) — Teclado Android com ditado por voz, reescrita com IA, figurinhas e área de transferência sincronizada pela rede (`:8460`).
+
+### Infraestrutura, Rede & Portal
 - **HomeLab** (`apps/homelab`) — Monitoramento, limpeza profunda, Wake-on-LAN e gestão de todos os nós da tailnet.
 - **Network Console** (`apps/network-console`) — Controle centralizado de sing-box, WireGuard, Tailscale e NextDNS.
+- **Portal** (`apps/portal`) — Site institucional, catálogo SEO dos 12 apps e documentação pública (Modo Easy Tailscale e Modo Full Self-Hosted).
+
+## Ferramentas da Plataforma
+
+```bash
+# Testar o @barreto-suite/kit (Pareamento v2, TLS, Discovery e vetor 625877)
+cd packages/suite-kit && npm test && npm run verify:vector && npm run typecheck
+
+# Executar auditoria contínua de conformidade em todos os apps
+node scripts/suite-audit.mjs
+```
 
 ## Licença
 

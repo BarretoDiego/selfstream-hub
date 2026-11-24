@@ -4,15 +4,18 @@ import { isIP } from "node:net";
 /**
  * Classificação de rota e validação TLS para o Pareamento v2 da Suite.
  *
- * Regras (docs/pairing-protocol.md):
- * - Tailscale (`*.ts.net`) e domínios públicos: validação padrão do sistema operacional.
- * - Rede local (RFC1918, `*.local`, link-local `169.254/16`, `fe80::/10`,
- *   CGNAT `100.64/10`, IPv6 ULA `fc00::/7`, loopback): exige correspondência
- *   exata com o fingerprint SHA-256 (`fp`) do DER do certificado folha.
+ * Suporta igualmente:
+ * - Modo Easy (Tailscale): `*.ts.net` -> validação padrão do SO (`system-tls`).
+ * - Modo Full Self-Hosted (Headscale + Caddy): qualquer domínio HTTPS válido
+ *   (incluindo `MagicDNSSuffix` customizado do Headscale) -> validação padrão do SO (`system-tls`).
+ * - Rede local / IPs sem DNS (RFC1918, `*.local`, link-local `169.254/16`, `fe80::/10`,
+ *   CGNAT `100.64/10`, IPv6 ULA `fc00::/7`, loopback): exige correspondência exata com
+ *   o fingerprint SHA-256 (`fp`) do DER do certificado folha (`pinned-lan-fingerprint`).
  */
 
 export type RouteKind =
   | "tailscale"
+  | "mesh-custom"
   | "public"
   | "lan-rfc1918"
   | "lan-mdns"
@@ -23,6 +26,15 @@ export type RouteKind =
 
 export type TlsPolicy = "system-tls" | "pinned-lan-fingerprint";
 
+export interface RouteClassifyOptions {
+  /**
+   * Sufixo MagicDNS lido dinamicamente de `tailscale status --json`
+   * (ex.: `tailxxxx.ts.net` no Tailscale ou `mesh.exemplo.com` no Headscale).
+   * Nunca faça hardcode de `*.ts.net`.
+   */
+  meshDnsSuffix?: string;
+}
+
 export interface RouteTlsClassification {
   url: string;
   hostname: string;
@@ -30,7 +42,7 @@ export interface RouteTlsClassification {
   kind: RouteKind;
   policy: TlsPolicy;
   requiresFingerprint: boolean;
-  /** Prioridade menor = mais preferida (Tailscale > LAN > domínio público). */
+  /** Prioridade menor = mais preferida (Mesh Tailscale/Headscale > LAN > domínio público). */
   priority: number;
 }
 
@@ -72,6 +84,12 @@ function stripBrackets(hostname: string): string {
     : hostname;
 }
 
+function normalizeDnsSuffix(raw?: string): string | null {
+  if (!raw) return null;
+  const normalized = raw.trim().toLowerCase().replace(/^\.+|\.+$/g, "");
+  return normalized.length > 0 ? normalized : null;
+}
+
 function classifyIPv4(ip: string): RouteKind {
   const parts = ip.split(".").map((n) => Number(n));
   if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
@@ -103,7 +121,7 @@ function extractMappedIPv4(ipv6: string): string | null {
 
 function expandFirstIPv6Hextet(ipv6: string): number | null {
   const withoutZone = ipv6.split("%")[0].toLowerCase();
-  if (withoutZone === "::1") return -1; // marcador especial para loopback
+  if (withoutZone === "::1") return -1;
   if (withoutZone.startsWith("::")) return 0;
   const first = withoutZone.split(":")[0];
   if (!first || !/^[0-9a-f]{1,4}$/.test(first)) return null;
@@ -127,7 +145,10 @@ function classifyIPv6(rawIp: string): RouteKind {
   return "public";
 }
 
-export function classifyHostname(rawHostname: string): RouteKind {
+export function classifyHostname(
+  rawHostname: string,
+  opts: RouteClassifyOptions = {},
+): RouteKind {
   const cleaned = stripBrackets(rawHostname.trim().toLowerCase()).replace(/\.$/, "");
   if (!cleaned) {
     throw new Error("Hostname vazio na URL de pareamento");
@@ -135,21 +156,27 @@ export function classifyHostname(rawHostname: string): RouteKind {
   if (cleaned === "localhost" || cleaned.endsWith(".localhost")) {
     return "loopback";
   }
-  if (cleaned.endsWith(".ts.net")) {
-    return "tailscale";
-  }
   if (cleaned.endsWith(".local")) {
     return "lan-mdns";
   }
   const ipVersion = isIP(cleaned.split("%")[0]);
   if (ipVersion === 4) return classifyIPv4(cleaned);
   if (ipVersion === 6) return classifyIPv6(cleaned);
+
+  if (cleaned.endsWith(".ts.net")) {
+    return "tailscale";
+  }
+  const suffix = normalizeDnsSuffix(opts.meshDnsSuffix);
+  if (suffix && (cleaned === suffix || cleaned.endsWith(`.${suffix}`))) {
+    return "mesh-custom";
+  }
   return "public";
 }
 
 function priorityForKind(kind: RouteKind): number {
   switch (kind) {
     case "tailscale":
+    case "mesh-custom":
       return 1;
     case "lan-rfc1918":
     case "lan-mdns":
@@ -163,7 +190,10 @@ function priorityForKind(kind: RouteKind): number {
   }
 }
 
-export function classifyRouteUrl(rawUrl: string): RouteTlsClassification {
+export function classifyRouteUrl(
+  rawUrl: string,
+  opts: RouteClassifyOptions = {},
+): RouteTlsClassification {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
@@ -173,8 +203,9 @@ export function classifyRouteUrl(rawUrl: string): RouteTlsClassification {
   if (parsed.protocol !== "https:") {
     throw new Error(`Pareamento v2 exige HTTPS (recebido ${parsed.protocol} em ${rawUrl})`);
   }
-  const kind = classifyHostname(parsed.hostname);
-  const requiresFingerprint = kind !== "tailscale" && kind !== "public";
+  const kind = classifyHostname(parsed.hostname, opts);
+  const requiresFingerprint =
+    kind !== "tailscale" && kind !== "mesh-custom" && kind !== "public";
   return {
     url: parsed.toString().replace(/\/$/, ""),
     hostname: stripBrackets(parsed.hostname.toLowerCase()),
@@ -187,12 +218,15 @@ export function classifyRouteUrl(rawUrl: string): RouteTlsClassification {
 }
 
 /**
- * Ordena URLs na ordem canônica da Suite (Tailscale HTTPS -> LAN HTTPS -> Domínio próprio)
+ * Ordena URLs na ordem canônica da Suite (Mesh Tailscale/Headscale -> LAN HTTPS -> Domínio próprio)
  * mantendo a ordem relativa dentro do mesmo grupo.
  */
-export function sortRoutesByPreference(urls: readonly string[]): RouteTlsClassification[] {
+export function sortRoutesByPreference(
+  urls: readonly string[],
+  opts: RouteClassifyOptions = {},
+): RouteTlsClassification[] {
   return urls
-    .map((u, idx) => ({ route: classifyRouteUrl(u), idx }))
+    .map((u, idx) => ({ route: classifyRouteUrl(u, opts), idx }))
     .sort((a, b) => a.route.priority - b.route.priority || a.idx - b.idx)
     .map((item) => item.route);
 }
@@ -203,6 +237,7 @@ export function sortRoutesByPreference(urls: readonly string[]): RouteTlsClassif
 export function validateRoutesTlsPolicy(
   urls: readonly string[],
   fp?: string,
+  opts: RouteClassifyOptions = {},
 ): { ok: true; routes: RouteTlsClassification[] } | { ok: false; error: string } {
   if (!Array.isArray(urls) || urls.length === 0) {
     return { ok: false, error: "Pelo menos uma URL HTTPS é obrigatória." };
@@ -210,7 +245,7 @@ export function validateRoutesTlsPolicy(
   const routes: RouteTlsClassification[] = [];
   for (const url of urls) {
     try {
-      routes.push(classifyRouteUrl(url));
+      routes.push(classifyRouteUrl(url, opts));
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) };
     }
@@ -225,7 +260,7 @@ export function validateRoutesTlsPolicy(
   if (needsFp && !fp) {
     return {
       ok: false,
-      error: "Rota de rede local exige parâmetro fp (SHA-256 do certificado folha).",
+      error: "Rota de rede local/IP sem DNS exige parâmetro fp (SHA-256 do certificado folha).",
     };
   }
   return { ok: true, routes };

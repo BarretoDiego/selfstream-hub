@@ -1,11 +1,15 @@
-# Arquitetura da Suite Integrada ao Tailscale
+# Arquitetura da Suite Integrada ao Tailscale & Headscale
 
-## 1. Topologia da Rede (12 Apps)
+## 1. Topologia da Rede (12 Apps + Portal)
+
+A suite suporta nativamente **dois modos de rede mesh privada** (veja o guia completo em [networking-tailscale-headscale.md](networking-tailscale-headscale.md)):
+- **Modo Easy (Tailscale)**: `tailscale serve --bg --https=<porta> http://127.0.0.1:<local>` com TLS automático em `*.ts.net`.
+- **Modo Full Self-Hosted (Headscale + Caddy)**: cliente oficial Tailscale com `--login-server`, `MagicDNSSuffix` lido dinamicamente de `tailscale status --json` (sem hardcode de `*.ts.net`) e TLS via **Caddy** (Let's Encrypt) em `https://<host>.<seu-dominio>:<porta>` ou subdomínios.
 
 ```text
-[Galaxy S24 / iPhone / iPad / Mac / TV / Amigos via Tailscale Sharing]
+[Galaxy S24 / iPhone / iPad / Mac / TV / Amigos via Tailscale Sharing ou Headscale Grants]
                      │
-                     │ HTTPS nativo Tailscale (*.ts.net:PORTA)
+                     │ Mesh HTTPS: Tailscale (*.ts.net:PORTA) ou Headscale + Caddy (domínio próprio)
                      │ ou LAN HTTPS (certificado autoassinado + SHA-256 fp)
                      ▼
          ┌────────────────────────────────────────────┐
@@ -74,7 +78,9 @@ Isso permite que:
 ## 4. Compartilhamento com Amigos
 
 Todos os apps suportam compartilhamento seguro sem abrir portas na internet pública:
-1. **Camada de rede**: compartilhar apenas o nó do homelab via **Tailscale Sharing** com regras **Grants** restritas às portas voltadas a clientes/amigos (ex.: `8480` Fototeca, `8490` Cinemateca, `8510` Núcleo, `8520` Arquivoteca, `8530` Caderno, `8540` Hemeroteca, `8550` Agenda — nunca portas administrativas como Lidarr, FileBrowser, workers internos ou SSH).
+1. **Camada de rede**:
+   - **Modo Easy (Tailscale)**: compartilhar apenas o nó do homelab via **Tailscale Sharing** com regras **Grants** restritas às portas voltadas a clientes/amigos (`8480` Fototeca, `8490` Cinemateca, `8510` Núcleo, `8520` Arquivoteca, `8530` Caderno, `8540` Hemeroteca, `8550` Agenda — nunca portas administrativas como Lidarr, FileBrowser, workers internos ou SSH).
+   - **Modo Full Self-Hosted (Headscale + Caddy)**: restringir `group:friends` via **Headscale HuJSON ACLs / Grants** apenas às portas dos apps (ou porta `443` nos subdomínios públicos de cliente do Caddy).
 2. **Camada de aplicação**:
    - **Convite por link/QR de amigo** (gerado pelo app ou centralizado no **Núcleo**): escopo explícito (álbum da Fototeca, sala Watch Party da Cinemateca, pasta da Arquivoteca, caderno compartilhado, calendário da Agenda).
    - **Isolamento de dados**: amigos veem apenas o que foi explicitamente compartilhado com eles, nunca pastas administrativas nem bibliotecas privadas.

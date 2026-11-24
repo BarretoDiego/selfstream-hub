@@ -51,6 +51,8 @@ const CANONICAL_SUITE_APPS = [
   "network-console",
 ];
 
+const NON_SERVICE_SITE_APPS = new Set(["portal"]);
+
 const SKIP_DIRS = new Set([
   ".git",
   "node_modules",
@@ -544,6 +546,7 @@ function renderMarkdown(report) {
     lines.push(`> **AVISO:** Apps canônicos ausentes em \`apps/\`: \`${report.missingCanonicalApps.join("`, `")}\``);
   }
   lines.push("");
+  lines.push("Triagem estática de arquivos locais. Pareamento, discovery, higiene e CI/CD indicam sinais no checkout. A confirmação em runtime, nos artefatos e nos runners exige testes próprios.", "");
   lines.push("| App | Licença AGPLv3 | Atribuição | Pareamento v2 | Discovery `.well-known` | Higiene Build Público | CI/CD | Store/Privacy | Git & `dev-sync` |");
   lines.push("|---|---|---|---|---|---|---|---|---|");
 
@@ -552,15 +555,17 @@ function renderMarkdown(report) {
       lines.push(`| **${a.app}** | ERRO: ${a.error} | - | - | - | - | - | - | - |`);
       continue;
     }
+    const isSiteOnly = NON_SERVICE_SITE_APPS.has(a.app);
     const licCol = a.license.agplCompliant ? "OK (`AGPL-3.0`)" : `PENDENTE (\`${a.license.type}\`)`;
     const attrCol = a.license.attributionPresent ? "OK" : "PENDENTE";
-    const pairCol =
-      a.pairing.status === "implemented"
+    const pairCol = isSiteOnly
+      ? "N/A (site)"
+      : a.pairing.status === "implemented"
         ? "OK"
         : a.pairing.status === "partial"
           ? "PARCIAL"
           : "PENDENTE";
-    const discCol = a.discovery.exposed ? "OK" : "PENDENTE";
+    const discCol = isSiteOnly ? "N/A (site)" : a.discovery.exposed ? "OK" : "PENDENTE";
     const hygCol = a.hygiene.clean
       ? "OK"
       : `ALERTA (${a.hygiene.publicTailnetLeaks.length} tailnet, ${a.hygiene.secretLeaks.length} segredo)`;
@@ -636,7 +641,11 @@ if (args.has("--json")) {
 
 if (args.has("--strict")) {
   const hasCritical = report.apps.some(
-    (a) => a.error || !a.license.agplCompliant || !a.hygiene.clean || !a.discovery.exposed,
+    (a) =>
+      a.error ||
+      !a.license.agplCompliant ||
+      !a.hygiene.clean ||
+      (!NON_SERVICE_SITE_APPS.has(a.app) && !a.discovery.exposed),
   );
   if (hasCritical) process.exit(1);
 }

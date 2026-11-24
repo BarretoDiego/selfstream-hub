@@ -30,6 +30,7 @@ export type FetchLike = (
     headers?: Record<string, string>;
     body?: string;
     signal?: AbortSignal;
+    redirect?: "error";
   },
 ) => Promise<{
   ok: boolean;
@@ -40,6 +41,8 @@ export type FetchLike = (
 export interface PairingClientOptions {
   /** Implementação de fetch (em clientes nativos, aplica pinagem `fp` para rotas LAN). */
   fetch?: FetchLike;
+  /** Transporte LAN que verifica o SHA-256 do certificado folha antes de enviar dados. */
+  pinnedFetch?: (route: RouteTlsClassification, fingerprint: string) => FetchLike;
   /** Permite desabilitar a exigência de HTTPS apenas em testes locais controlados. */
   allowInsecureHttpForTests?: boolean;
   /** Intervalo de polling em ms (padrão: 1500ms). */
@@ -120,23 +123,29 @@ function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
 
 export class PairingV2Client {
   readonly #fetch: FetchLike;
+  readonly #pinnedFetch?: PairingClientOptions["pinnedFetch"];
   readonly #pollIntervalMs: number;
   readonly #timeoutMs: number;
   readonly #sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
   readonly #nonceFn: () => string;
 
   constructor(opts: PairingClientOptions = {}) {
-    this.#fetch = opts.fetch ?? (globalThis.fetch as unknown as FetchLike);
+    const transport = opts.fetch ?? globalThis.fetch;
+    this.#fetch = (url, init) => transport(url, { ...init, redirect: "error" });
+    this.#pinnedFetch = opts.pinnedFetch;
     this.#pollIntervalMs = opts.pollIntervalMs ?? 1500;
     this.#timeoutMs = opts.timeoutMs ?? 120_000;
     this.#sleep = opts.sleep ?? defaultSleep;
     this.#nonceFn = opts.generateNonce ?? generateNonce;
   }
 
-  /** Analisa o QR e devolve payload + rotas ordenadas com sua política TLS. */
-  parseQr(uri: string): { payload: PairingQrPayload; routes: RouteTlsClassification[] } {
+  /** Analisa o QR e devolve payload + rotas ordenadas com sua política TLS (Tailscale ou Headscale). */
+  parseQr(
+    uri: string,
+    opts?: { meshDnsSuffix?: string },
+  ): { payload: PairingQrPayload; routes: RouteTlsClassification[] } {
     const payload = parsePairingUri(uri);
-    const routes = sortRoutesByPreference(payload.urls);
+    const routes = sortRoutesByPreference(payload.urls, opts);
     return { payload, routes };
   }
 
@@ -310,18 +319,32 @@ export class PairingV2Client {
    */
   async pairFromQr(opts: {
     uri: string;
+    meshDnsSuffix?: string;
     device: string;
     platform?: string;
     onCode?: (claim: StartedClaim) => void;
     persistToken?: (token: string, route: RouteTlsClassification) => Promise<void> | void;
     signal?: AbortSignal;
   }): Promise<CompletedPairing> {
-    const { payload, routes } = this.parseQr(opts.uri);
+    const { payload, routes } = this.parseQr(opts.uri, { meshDnsSuffix: opts.meshDnsSuffix });
     let lastError: unknown;
 
     for (const route of routes) {
       try {
-        const started = await this.startClaim({
+        let client: PairingV2Client = this;
+        if (route.requiresFingerprint) {
+          if (!this.#pinnedFetch || !payload.fp) {
+            throw new PairingClientError("pinning_unavailable", "A rota LAN exige transporte com pinagem TLS.");
+          }
+          client = new PairingV2Client({
+            fetch: this.#pinnedFetch(route, payload.fp),
+            pollIntervalMs: this.#pollIntervalMs,
+            timeoutMs: this.#timeoutMs,
+            sleep: this.#sleep,
+            generateNonce: this.#nonceFn,
+          });
+        }
+        const started = await client.startClaim({
           baseUrl: route.url,
           secret: payload.pair,
           device: opts.device,
@@ -329,13 +352,13 @@ export class PairingV2Client {
           signal: opts.signal,
         });
         opts.onCode?.(started);
-        const completed = await this.pollUntilResolved(started, {
+        const completed = await client.pollUntilResolved(started, {
           signal: opts.signal,
           persistToken: opts.persistToken
             ? (token) => opts.persistToken!(token, route)
             : undefined,
         });
-        const server = await this.verify(route.url, completed.token, opts.signal);
+        const server = await client.verify(route.url, completed.token, opts.signal);
         return { ...completed, server };
       } catch (err) {
         if (

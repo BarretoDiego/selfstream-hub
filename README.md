@@ -1,6 +1,9 @@
-# Suite Pessoal — 12 Apps Open Source sobre Tailscale & Homelab
+# Suite Pessoal — 12 Apps Open Source sobre Tailscale / Headscale & Homelab
 
-Coleção integrada de **12 aplicativos gratuitos e open source** (além do **Portal** institucional) projetados para rodar no seu próprio homelab ou computador pessoal, acessíveis de qualquer lugar pela **Tailscale**, com pareamento rápido por QR (Pareamento v2), compartilhamento seguro com amigos e controle total dos seus dados.
+Coleção integrada de **12 aplicativos gratuitos e open source** (além do **Portal** institucional em `apps/portal`) projetados para rodar no seu próprio homelab ou computador pessoal, com suporte nativo a **dois modos de rede mesh** ([docs/networking-tailscale-headscale.md](docs/networking-tailscale-headscale.md)):
+
+- **Modo Easy (Tailscale)**: `tailscale serve` com HTTPS automático (`*.ts.net`) e Tailscale Sharing + Grants.
+- **Modo Full Self-Hosted (Headscale + Caddy)**: 100% auto-hospedado usando o cliente oficial Tailscale com `--login-server`, `MagicDNSSuffix` dinâmico, TLS via Caddy (Let's Encrypt) e Headscale HuJSON ACLs / Grants.
 
 ## Apps da Suite
 

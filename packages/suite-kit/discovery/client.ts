@@ -10,7 +10,7 @@ import {
 const execFileAsync = promisify(execFile);
 
 /**
- * Portas canônicas de descoberta da Suite na Tailnet (`docs/ports-and-routes.md`).
+ * Portas canônicas de descoberta da Suite na rede mesh (Tailscale ou Headscale + Caddy).
  * Apenas portas voltadas a clientes/descoberta (nunca portas administrativas).
  */
 export const CANONICAL_SUITE_DISCOVERY_PORTS: ReadonlyArray<{
@@ -29,6 +29,8 @@ export const CANONICAL_SUITE_DISCOVERY_PORTS: ReadonlyArray<{
   { app: "agenda", port: 8550 },
 ];
 
+export type MeshNetworkMode = "tailscale" | "headscale" | "unknown";
+
 export interface TailnetPeer {
   id: string;
   hostName: string;
@@ -36,6 +38,14 @@ export interface TailnetPeer {
   tailscaleIps: string[];
   online: boolean;
   os?: string;
+}
+
+export interface TailnetNetworkInfo {
+  mode: MeshNetworkMode;
+  /** Sufixo MagicDNS lido dinamicamente (ex.: `tailxxxx.ts.net` ou `mesh.exemplo.com` no Headscale). */
+  magicDnsSuffix?: string;
+  controlUrl?: string;
+  peers: TailnetPeer[];
 }
 
 export interface DiscoveredSuiteService {
@@ -59,19 +69,59 @@ export interface DiscoveryClientOptions {
   fetch?: DiscoveryFetchLike;
   timeoutMs?: number;
   tailscaleBin?: string;
-  /** Lista de portas canônicas para sondar em cada peer da tailnet. */
+  /** Lista de portas canônicas para sondar em cada peer da rede mesh. */
   ports?: readonly number[];
 }
 
+function normalizeSuffix(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const cleaned = raw.trim().toLowerCase().replace(/^\.+|\.+$/g, "");
+  return cleaned || undefined;
+}
+
+function inferMeshMode(magicDnsSuffix?: string, controlUrl?: string): MeshNetworkMode {
+  if (controlUrl) {
+    try {
+      const host = new URL(controlUrl).hostname.toLowerCase();
+      if (host === "controlplane.tailscale.com" || host.endsWith(".tailscale.com")) {
+        return "tailscale";
+      }
+      return "headscale";
+    } catch {
+      // ignora URL malformada e cai para magicDnsSuffix
+    }
+  }
+  if (magicDnsSuffix) {
+    return magicDnsSuffix.endsWith(".ts.net") || magicDnsSuffix === "ts.net"
+      ? "tailscale"
+      : "headscale";
+  }
+  return "unknown";
+}
+
 /**
- * Faz parse do JSON retornado por `tailscale status --json`, devolvendo
- * o nó local e os peers online com DNSName válido (`*.ts.net`).
+ * Faz parse completo de `tailscale status --json`, extraindo dinamicamente
+ * `MagicDNSSuffix` (nunca assumindo `*.ts.net`), modo (`tailscale` vs `headscale`)
+ * e a lista de peers (Self + Peer).
  */
-export function parseTailscaleStatusJson(rawJson: string): TailnetPeer[] {
+export function parseTailscaleNetworkInfo(rawJson: string): TailnetNetworkInfo {
   const parsed = JSON.parse(rawJson) as {
+    MagicDNSSuffix?: unknown;
+    CurrentTailnet?: {
+      MagicDNSSuffix?: unknown;
+      ControlURL?: unknown;
+    };
     Self?: Record<string, unknown>;
     Peer?: Record<string, Record<string, unknown>>;
   };
+
+  const magicDnsSuffix =
+    normalizeSuffix(parsed.MagicDNSSuffix) ??
+    normalizeSuffix(parsed.CurrentTailnet?.MagicDNSSuffix);
+  const controlUrl =
+    typeof parsed.CurrentTailnet?.ControlURL === "string" && parsed.CurrentTailnet.ControlURL.trim()
+      ? parsed.CurrentTailnet.ControlURL.trim()
+      : undefined;
 
   const nodes: Record<string, unknown>[] = [];
   if (parsed.Self) nodes.push(parsed.Self);
@@ -82,22 +132,41 @@ export function parseTailscaleStatusJson(rawJson: string): TailnetPeer[] {
   const peers: TailnetPeer[] = [];
   const seen = new Set<string>();
   for (const node of nodes) {
-    const rawDns = typeof node.DNSName === "string" ? node.DNSName.replace(/\.$/, "") : "";
-    if (!rawDns || seen.has(rawDns)) continue;
-    seen.add(rawDns);
+    const hostNameRaw = typeof node.HostName === "string" ? node.HostName.trim() : "";
+    let dnsName = typeof node.DNSName === "string" ? node.DNSName.trim().replace(/\.$/, "") : "";
+    if (!dnsName && hostNameRaw && magicDnsSuffix) {
+      dnsName = `${hostNameRaw.toLowerCase()}.${magicDnsSuffix}`;
+    }
+    if (!dnsName || seen.has(dnsName.toLowerCase())) continue;
+    seen.add(dnsName.toLowerCase());
+
     const ips = Array.isArray(node.TailscaleIPs)
       ? node.TailscaleIPs.filter((ip): ip is string => typeof ip === "string")
       : [];
     peers.push({
-      id: typeof node.ID === "string" ? node.ID : rawDns,
-      hostName: typeof node.HostName === "string" ? node.HostName : rawDns.split(".")[0],
-      dnsName: rawDns,
+      id: typeof node.ID === "string" ? node.ID : dnsName,
+      hostName: hostNameRaw || dnsName.split(".")[0],
+      dnsName,
       tailscaleIps: ips,
       online: node.Online === undefined ? true : Boolean(node.Online),
       os: typeof node.OS === "string" ? node.OS : undefined,
     });
   }
-  return peers;
+
+  return {
+    mode: inferMeshMode(magicDnsSuffix, controlUrl),
+    ...(magicDnsSuffix ? { magicDnsSuffix } : {}),
+    ...(controlUrl ? { controlUrl } : {}),
+    peers,
+  };
+}
+
+/**
+ * Compatibilidade direta: devolve a lista de peers (Self + Peer) a partir de
+ * `tailscale status --json` (tanto Tailscale quanto Headscale).
+ */
+export function parseTailscaleStatusJson(rawJson: string): TailnetPeer[] {
+  return parseTailscaleNetworkInfo(rawJson).peers;
 }
 
 export class TailnetDiscoveryClient {
@@ -113,14 +182,20 @@ export class TailnetDiscoveryClient {
     this.#ports = opts.ports ?? CANONICAL_SUITE_DISCOVERY_PORTS.map((entry) => entry.port);
   }
 
-  /** Consulta o CLI local do Tailscale para obter peers online na tailnet. */
-  async listTailnetPeers(): Promise<TailnetPeer[]> {
+  /** Consulta o CLI local do Tailscale e devolve modo (tailscale/headscale), MagicDNSSuffix e peers online. */
+  async getNetworkInfo(): Promise<TailnetNetworkInfo> {
     const { stdout } = await execFileAsync(this.#tailscaleBin, ["status", "--json"], {
       timeout: this.#timeoutMs,
       maxBuffer: 2 * 1024 * 1024,
       windowsHide: true,
     });
-    return parseTailscaleStatusJson(stdout).filter((peer) => peer.online);
+    const info = parseTailscaleNetworkInfo(stdout);
+    return { ...info, peers: info.peers.filter((peer) => peer.online) };
+  }
+
+  /** Consulta o CLI local do Tailscale para obter peers online na rede mesh. */
+  async listTailnetPeers(): Promise<TailnetPeer[]> {
+    return (await this.getNetworkInfo()).peers;
   }
 
   /** Sonda uma URL base específica (`GET /.well-known/suite-service.json` + healthPath). */
@@ -171,7 +246,7 @@ export class TailnetDiscoveryClient {
     }
   }
 
-  /** Sonda uma lista explícita de URLs base em paralelo. */
+  /** Sonda uma lista explícita de URLs base em paralelo (inclui subdomínios Caddy customizados). */
   async discoverBaseUrls(
     baseUrls: readonly string[],
     opts: { appFilter?: SuiteAppId; checkHealth?: boolean } = {},
@@ -186,24 +261,28 @@ export class TailnetDiscoveryClient {
   }
 
   /**
-   * Descobre serviços da suite nos peers da tailnet (obtidos via `tailscale status --json`
-   * ou fornecidos manualmente) sondando as portas HTTPS canônicas da suite.
+   * Descobre serviços da suite nos peers da rede mesh (Tailscale ou Headscale)
+   * sondando as portas HTTPS canônicas e, opcionalmente, URLs extras de subdomínios Caddy.
    */
   async discoverTailnet(opts: {
     peers?: readonly TailnetPeer[];
     ports?: readonly number[];
+    extraBaseUrls?: readonly string[];
     appFilter?: SuiteAppId;
     checkHealth?: boolean;
   } = {}): Promise<DiscoveredSuiteService[]> {
     const peers = opts.peers ?? (await this.listTailnetPeers());
     const ports = opts.ports ?? this.#ports;
-    const targets: Array<{ url: string; dnsName: string }> = [];
+    const targets: Array<{ url: string; dnsName?: string }> = [];
 
     for (const peer of peers) {
       if (!peer.online || !peer.dnsName) continue;
       for (const port of ports) {
         targets.push({ url: `https://${peer.dnsName}:${port}`, dnsName: peer.dnsName });
       }
+    }
+    for (const extra of opts.extraBaseUrls ?? []) {
+      targets.push({ url: extra });
     }
 
     const found = await Promise.all(

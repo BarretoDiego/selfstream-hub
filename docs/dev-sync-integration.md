@@ -131,3 +131,7 @@ ssh homelab '~/.local/share/dev-sync/bin/dev-sync-check -m -v'
 # Auditoria completa dos 12 apps + portal
 cd ~/Developer/suite && node scripts/suite-audit.mjs
 ```
+
+## Biblioteca: alinhamento em etapas
+
+O checkout já tem licença AGPL e um handler para o manifesto e `/healthz`, coberto por `server/suite-discovery.test.mjs`. Integre o Pareamento v2 primeiro em ambiente local ou em homologação, com tokens individuais e revogáveis, mantendo as rotas e a autenticação atuais do catálogo e do KOSync. Use o workflow de CI existente para executar o teste de discovery e a suíte de pareamento antes de habilitar a integração. Valide catálogo, leitura e KOSync em homologação antes de aplicar qualquer mudança a `books.example.com`. Os templates de loja são uma etapa independente da integração do servidor.

@@ -16,20 +16,22 @@ Todos os apps da suite (Dita, Discoteca, Biblioteca, Fototeca, Cinemateca e futu
 <app>://pair?v=2&name=<nome>&pair=<segredo>&url=<https1>&url=<https2>&fp=<sha256>
 ```
 
-- `<app>`: esquema do app (`dita`, `discoteca`, `fototeca`, `cinemateca`, `biblioteca`, `suite`).
+- `<app>`: esquema do app (`nucleo`, `dita`, `discoteca`, `fototeca`, `cinemateca`, `biblioteca`, `arquivoteca`, `caderno`, `hemeroteca`, `agenda`, `homelab`, `netconsole`, `suite`).
 - `v`: `2`.
 - `name`: nome legível do servidor (`encodeURIComponent`, ex.: `SelfStream HomeLab`).
 - `pair`: segredo efêmero de **32 caracteres hex** (16 bytes aleatórios), uso único, validade de **10 minutos**. **Nunca** incluir o token mestre no QR.
 - `url`: pode repetir várias vezes em ordem de preferência:
-  1. Tailscale HTTPS (`https://<host>.<tailnet>.ts.net:<porta>`)
-  2. Rede local HTTPS (`https://192.168.x.y:<porta>`)
-  3. URL HTTPS própria (proxy reverso)
-- `fp`: obrigatório apenas quando há rota de rede local; SHA-256 em hex minúsculo (sem `:`) do DER do certificado folha da LAN.
+  1. **Mesh HTTPS** (Modo Easy Tailscale `https://<host>.<tailnet>.ts.net:<porta>` **ou** Modo Full Self-Hosted Headscale + Caddy `https://<host>.<seu-dominio>:<porta>` / `https://<app>.<seu-dominio>`) — nunca fazer hardcode de `*.ts.net`; ler `MagicDNSSuffix` dinamicamente de `tailscale status --json`.
+  2. **Rede local HTTPS** (`https://192.168.x.y:<porta>`)
+  3. **URL HTTPS própria** (proxy reverso)
+- `fp`: obrigatório apenas quando há rota de rede local ou IP cru sem DNS (incluindo CGNAT `100.64.0.0/10`); SHA-256 em hex minúsculo (sem `:`) do DER do certificado folha.
 
 ## 3. Validação TLS por Rota
 
-- **Tailscale (`*.ts.net`) e domínio público próprio**: validação padrão do sistema operacional (cadeia TLS + hostname), sem pinagem manual.
-- **Rede local** (IPs privados RFC1918, `*.local`, link-local `169.254/16`, `fe80::/10`, CGNAT `100.64/10`, IPv6 ULA `fc00::/7`): **exige** correspondência exata com `fp`.
+Implementação de referência em `packages/suite-kit/pairing-v2/tls.ts` (veja também [networking-tailscale-headscale.md](networking-tailscale-headscale.md)):
+
+- **Qualquer domínio HTTPS válido** — seja **Tailscale (`*.ts.net`)**, domínio customizado **Headscale + Caddy (`*.<MagicDNSSuffix>`)** ou **domínio público próprio** com certificado válido: validação padrão do sistema operacional (`system-tls`: cadeia TLS + hostname), **sem pinagem manual** e sem exigir `fp`.
+- **IPs privados / LAN / sem DNS** (RFC1918 `10/8`, `172.16/12`, `192.168/16`, mDNS `*.local`, link-local `169.254/16`, `fe80::/10`, CGNAT `100.64/10` sem DNS, IPv6 ULA `fc00::/7`, loopback): **exige** correspondência exata com `fp` (`pinned-lan-fingerprint`).
 
 ## 4. Fluxo de Aprovação (4 passos)
 

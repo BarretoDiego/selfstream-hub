@@ -18,10 +18,9 @@ Este workspace agrupa todos os apps proprietários e open source da suite pessoa
 | **Caderno** | `apps/caderno` | Repo dedicado em `suite/apps/caderno` | Notas, tarefas e segundo cérebro local-first em Markdown + SQLite FTS5, captura por voz (Dita) e Q&A via Ollama | `8530–8532` |
 | **Hemeroteca** | `apps/hemeroteca` | Repo dedicado em `suite/apps/hemeroteca` | Read-it-later, RSS, newsletters e vídeos offline (`yt-dlp`), com pontes para Biblioteca (EPUB) e Cinemateca | `8540–8542` |
 | **Agenda** | `apps/agenda` | Repo dedicado em `suite/apps/agenda` | Calendário e contatos privados com compatibilidade nativa CalDAV/CardDAV (iOS/macOS/DAVx⁵) e agendas compartilhadas | `8550–8552` |
-| **HomeLab** | `apps/homelab` | `BarretoDiego/homelab` *(movido para `suite/apps/homelab`, symlink legado em `personal/homelab`)* | Painel e agente Rust dos nós Tailscale (Mac, HomeLab, RPi, S24), limpeza de disco, WoL e serviços | Infra / agente |
-| **Network Console** | `apps/network-console` | `BarretoDiego/network-console` *(movido para `suite/apps/network-console`, symlink legado em `personal/network-console`)* | Controle unificado de sing-box, Proton WireGuard, Tailscale e NextDNS | Rede |
-
-> **Site institucional e documentação pública:** `apps/portal` (**Portal da Suite**) mantém o catálogo SEO dos 12 apps, créditos open source e guias de instalação (Modo Easy Tailscale e Modo Full Self-Hosted).
+| **HomeLab** | `apps/homelab` | `BarretoDiego/homelab` *(movido para `suite/apps/homelab`, symlink legado em `personal/homelab`)* | Painel e agente Rust dos nós Tailscale/Headscale (Mac, HomeLab, RPi, S24), limpeza de disco, WoL e serviços | Infra / agente |
+| **Network Console** | `apps/network-console` | `BarretoDiego/network-console` *(movido para `suite/apps/network-console`, symlink legado em `personal/network-console`)* | Controle unificado de sing-box, Proton WireGuard, Tailscale/Headscale e NextDNS | Rede |
+| **Portal** | `apps/portal` | Repo dedicado em `suite/apps/portal` *(site público — não editar de outras threads)* | Site institucional SEO, catálogo dos 12 apps, créditos open source e documentação (Modo Easy & Full Self-Hosted) | Site / docs |
 
 > **Regra de ouro sobre caminhos:** **Nunca** remova os symlinks de retrocompatibilidade (`open-source/voice-keyboard`, `personal/homelab`, `personal/network-console`, `personal/biblioteca`) nem mova ou altere o scratch da **Discoteca** enquanto a thread `33cbdd41-019e-4169-8b6d-1ff8318c8e61` estiver rodando. Faça commits em cada repositório separadamente.
 
@@ -29,11 +28,13 @@ Este workspace agrupa todos os apps proprietários e open source da suite pessoa
 
 1. **Zero-config + Pareamento v2 unificado (`docs/pairing-protocol.md`)**
    - Todos os apps clientes (mobile, macOS, Linux, web) devem usar o fluxo de pareamento por QR + código de confirmação de 6 dígitos (HMAC-SHA256, vetor `625877`) inspirado no **Dita** e compatível com o SSO do **Núcleo**.
-   - **UX simples em primeiro plano**: pareamento por QR / descoberta na Tailnet na tela principal; configuração manual (URL, porta, token, proxy, debug) escondida sob um item expansível **Avançado**.
+   - **UX simples em primeiro plano**: pareamento por QR / descoberta na rede mesh na tela principal; configuração manual (URL, porta, token, proxy, debug) escondida sob um item expansível **Avançado**.
    - **Sem segredos no QR** e **tokens individuais por aparelho** (armazenados somente como hash SHA-256 no servidor, revogáveis individualmente).
-2. **Tailscale-first, LAN HTTPS e compartilhamento com amigos**
-   - Prioridade de conexão: (1) Tailscale HTTPS (`https://<host>.<tailnet>.ts.net:<porta>`), (2) LAN HTTPS com certificado autoassinado + fingerprint SHA-256 (`fp`), (3) URL HTTPS própria (proxy reverso).
-   - Multi-usuário e compartilhamento seguro com amigos via Tailscale Sharing + Grants por porta (nunca expondo rotas administrativas para amigos).
+2. **Dois modos nativos de rede mesh (`docs/networking-tailscale-headscale.md`): Tailscale (Easy) e Headscale + Caddy (Full Self-Hosted)**
+   - **Modo Easy (Tailscale)**: `tailscale serve --bg --https=<porta> http://127.0.0.1:<local>` com HTTPS automático em `*.ts.net` e compartilhamento via Tailscale Sharing + Grants.
+   - **Modo Full Self-Hosted (Headscale + Caddy)**: compatível com Headscale via cliente oficial Tailscale (`--login-server`), **sem nunca fazer hardcode de `*.ts.net`**. Ler `MagicDNSSuffix` dinamicamente de `tailscale status --json`; TLS via **Caddy** (Let's Encrypt) em `https://<host>.<seu-dominio>:<porta>` ou subdomínios, e compartilhamento via **Headscale HuJSON ACLs / Grants**.
+   - **Validação TLS por rota**: qualquer domínio HTTPS válido (`*.ts.net` ou domínio próprio/Headscale) usa validação padrão do SO (`system-tls`); apenas IPs privados/LAN/`*.local`/CGNAT (`100.64.0.0/10`) sem DNS exigem pinagem por `fp`.
+   - Prioridade de conexão: (1) Mesh HTTPS (Tailscale ou Headscale `MagicDNSSuffix`), (2) LAN HTTPS com certificado autoassinado + fingerprint SHA-256 (`fp`), (3) URL HTTPS própria (proxy reverso).
 3. **Descoberta e interoperabilidade da suite (`docs/architecture.md`)**
    - Todo servidor da suite deve expor `GET /.well-known/suite-service.json` (sem vazar segredos) declarando `app`, `displayName`, `version`, `pairing` (`version: 2`), `capabilities`, `healthPath`, `license` e, opcionalmente, `minClientVersion` e `links`.
    - Contratos compartilhados, templates de CI/CD e templates de loja ficam em `packages/suite-kit/`.
@@ -47,6 +48,7 @@ Este workspace agrupa todos os apps proprietários e open source da suite pessoa
 ## 3. Documentos de referência e ferramentas
 
 - [Arquitetura e integrações entre apps](docs/architecture.md)
+- [Rede Mesh: Modo Easy (Tailscale) e Modo Full Self-Hosted (Headscale + Caddy)](docs/networking-tailscale-headscale.md)
 - [Protocolo de Pareamento v2](docs/pairing-protocol.md)
 - [Registro de Portas e Rotas Tailscale](docs/ports-and-routes.md)
 - [Lojas de Apps, CI/CD e Licença Open Source](docs/store-and-cicd.md)

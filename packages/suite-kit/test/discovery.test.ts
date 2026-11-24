@@ -3,6 +3,7 @@ import http from "node:http";
 import test from "node:test";
 import {
   buildServiceManifest,
+  parseTailscaleNetworkInfo,
   parseTailscaleStatusJson,
   SUITE_MANIFEST_PATH,
   TailnetDiscoveryClient,
@@ -102,6 +103,40 @@ test("parseTailscaleStatusJson parses Self and online/offline Peers cleanly", ()
   assert.equal(peers[0].dnsName, "my-mac.example.ts.net");
   assert.equal(peers[1].online, true);
   assert.equal(peers[2].online, false);
+});
+
+test("parseTailscaleNetworkInfo detects Headscale MagicDNSSuffix dynamically without *.ts.net", () => {
+  const headscaleRaw = JSON.stringify({
+    MagicDNSSuffix: "mesh.example.com",
+    CurrentTailnet: {
+      MagicDNSSuffix: "mesh.example.com",
+      ControlURL: "https://headscale.example.com",
+    },
+    Self: {
+      ID: "hs-self",
+      HostName: "macbook",
+      DNSName: "macbook.mesh.example.com.",
+      TailscaleIPs: ["100.64.0.1"],
+    },
+    Peer: {
+      homelab: {
+        ID: "hs-lab",
+        HostName: "homelab",
+        // Testa fallback dinâmico com HostName + MagicDNSSuffix quando DNSName vem vazio
+        DNSName: "",
+        TailscaleIPs: ["100.64.0.2"],
+        Online: true,
+        OS: "linux",
+      },
+    },
+  });
+
+  const info = parseTailscaleNetworkInfo(headscaleRaw);
+  assert.equal(info.mode, "headscale");
+  assert.equal(info.magicDnsSuffix, "mesh.example.com");
+  assert.equal(info.controlUrl, "https://headscale.example.com");
+  assert.equal(info.peers.length, 2);
+  assert.equal(info.peers[1].dnsName, "homelab.mesh.example.com");
 });
 
 test("TailnetDiscoveryClient discovers healthy services and filters invalid/unreachable targets", async () => {

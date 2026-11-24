@@ -134,6 +134,34 @@ test("TLS route classification covers Tailscale, public, RFC1918, mDNS, link-loc
     ["tailscale", "lan-rfc1918", "public"],
   );
 
+  // Headscale + Caddy com MagicDNSSuffix customizado (sem hardcode de *.ts.net)
+  const hsRoute = classifyRouteUrl("https://homelab.mesh.example.com:8480", {
+    meshDnsSuffix: "mesh.example.com",
+  });
+  assert.equal(hsRoute.kind, "mesh-custom");
+  assert.equal(hsRoute.policy, "system-tls");
+  assert.equal(hsRoute.requiresFingerprint, false);
+  assert.equal(hsRoute.priority, 1);
+
+  const hsSorted = sortRoutesByPreference(
+    [
+      "https://192.168.1.20:8480",
+      "https://homelab.mesh.example.com:8480",
+      "https://fototeca.public.example.org",
+    ],
+    { meshDnsSuffix: "mesh.example.com" },
+  );
+  assert.deepEqual(
+    hsSorted.map((r) => r.kind),
+    ["mesh-custom", "lan-rfc1918", "public"],
+  );
+
+  // Mesmo sem meshDnsSuffix informado, domínio Caddy HTTPS válido usa system-tls sem exigir fp
+  assert.equal(
+    validateRoutesTlsPolicy(["https://fototeca.mesh.example.com"]).ok,
+    true,
+  );
+
   assert.equal(
     validateRoutesTlsPolicy(["https://node.tailnet.ts.net:8480"]).ok,
     true,
@@ -364,4 +392,33 @@ test("SlidingWindowRateLimiter and extractClientIp respect last X-Forwarded-For 
     headers: { "x-forwarded-for": "1.2.3.4" },
   } as unknown as http.IncomingMessage;
   assert.equal(extractClientIp(directReq), "192.168.1.50");
+});
+
+test("QR pairing requires a pinned transport before sending the secret to LAN", async () => {
+  const uri = buildPairingUri({
+    scheme: "fototeca",
+    version: 2,
+    name: "HomeLab",
+    pair: PAIRING_TEST_VECTOR.secret,
+    urls: ["https://192.168.1.50:8480"],
+    fp: SAMPLE_FP,
+  });
+  const fetch = async () => assert.fail("LAN pairing used the system transport");
+  await assert.rejects(new PairingV2Client({ fetch }).pairFromQr({ uri, device: "test" }), {
+    code: "pinning_unavailable",
+  });
+
+  const pinMismatch = new Error("certificate mismatch");
+  const client = new PairingV2Client({
+    fetch,
+    pinnedFetch(route, fingerprint) {
+      assert.equal(route.hostname, "192.168.1.50");
+      assert.equal(fingerprint, SAMPLE_FP);
+      return async (_url, init) => {
+        assert.equal(init?.redirect, "error");
+        throw pinMismatch;
+      };
+    },
+  });
+  await assert.rejects(client.pairFromQr({ uri, device: "test" }), pinMismatch);
 });

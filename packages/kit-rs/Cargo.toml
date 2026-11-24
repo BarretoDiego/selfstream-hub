@@ -1,0 +1,38 @@
+[package]
+name = "selfstream-kit"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "SelfStream Hub shared Pairing v2, Discovery, TLS route policy, and HTTP server kit"
+
+[features]
+default = []
+tokio = ["dep:tokio"]
+axum = ["dep:axum", "dep:http", "dep:tokio"]
+
+[dependencies]
+hmac = "0.12"
+sha2 = "0.10"
+subtle = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rand = "0.8"
+url = "2"
+
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "process", "time"], optional = true }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "matched-path", "query", "tokio"], optional = true }
+http = { version = "1", optional = true }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[[example]]
+name = "demo_server"
+required-features = ["axum"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

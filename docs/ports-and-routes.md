@@ -1,6 +1,6 @@
 # Registro Canônico de Portas e Rotas (Tailscale Serve & Localhost)
 
-Todos os serviços escutam **exclusivamente em `127.0.0.1`** no homelab e são expostos apenas na tailnet via `tailscale serve --bg --https=<porta> http://127.0.0.1:<porta_local>`.
+Todos os serviços do **SelfStream Hub** escutam **exclusivamente em `127.0.0.1`** no homelab e são expostos apenas na tailnet via `tailscale serve --bg --https=<porta> http://127.0.0.1:<porta_local>`.
 
 > **Nunca** abra portas na LAN sem necessidade (exceção: modo LAN HTTPS opcional com certificado próprio e fingerprint `fp` no QR).
 
@@ -8,34 +8,36 @@ Todos os serviços escutam **exclusivamente em `127.0.0.1`** no homelab e são e
 
 | Faixa | App | Porta HTTPS (Tailnet) | Porta Local (`127.0.0.1`) | Serviço | Acesso Amigos? |
 |---|---|---:|---:|---|---|
-| `8460` | **Dita** | `8460` | `3140` | `voice-relay` (ditado, reescrita, figurinhas, clipboard) | Opcional (token próprio) |
+| `8460` | **Dita Keyboard** (`dita`) | `8460` | `3140` | `voice-relay` (ditado, reescrita, figurinhas, clipboard) | Opcional (token próprio) |
 | `8462` | *FieldPRO* | `8462` | — | Visualizador nowcast (reservado) | Não |
-| `8470–8475` | **Discoteca** | `8470` | `4533` | Navidrome (OpenSubsonic / Streaming Lossless) | Sim (conta própria) |
+| `8470–8475` | **Vitrola** (`vitrola`) | `8470` | `4533` | Navidrome (OpenSubsonic / Streaming Lossless) | Sim (conta própria) |
 | | | `8471` | `8686` | Lidarr (Admin) | Não |
 | | | `8472` | `8337` | Beets Web (Admin) | Não |
 | | | `8473` | `8088` | FileBrowser Music (Admin) | Não |
 | | | `8474` | `8474` | Music Importer (Admin) | Não |
-| | | `8475` | `8475` | Discoteca Web (Curadoria & Pairing) | Opcional (somente leitura) |
-| `8480–8482` | **Fototeca** | `8480` | `4880` | Fototeca Hub (API + Web PWA + Pairing v2 + Streaming leve) | Sim (contas/álbuns compartilhados) |
-| | | `8481` | `4881` | Fototeca Media Worker (thumbnails, transcode HLS, EXIF/CLIP — interno ou status) | Não |
-| | | `8482` | `4882` | Fototeca Redundancy Status (sync homelab → Google Photos) | Não |
-| `8490–8492` | **Cinemateca** | `8490` | `4990` | Cinemateca Hub (API + Web PWA + Pairing v2 + Watch Party WS) | Sim (contas/salas compartilhadas) |
-| | | `8491` | `4991` | Cinemateca Streamer / Transcoder HLS (NVENC/VAAPI) | Via `8490` proxy |
-| | | `8492` | `4992` | Cinemateca Cataloger / Importer (Admin) | Não |
-| `8500–8502` | **Biblioteca** | `8500` | `4318` / `4500` | Biblioteca Tailnet API / Catálogo Web + KOSync (além de `books.example.com`) | Sim |
-| `8510` | **Núcleo** | `8510` | `4510` | Portal Central, Pareamento Único (SSO), Descoberta na Tailnet e Convites de Amigos | Sim (escopo convite) |
-| `8520–8522` | **Arquivoteca** | `8520` | `4520` | Arquivoteca Hub (API + Web PWA + Pairing v2 + Arquivos & Busca Full-Text) | Sim (pastas/links compartilhados) |
-| | | `8521` | `4521` | Arquivoteca OCR / Indexer Worker (Tesseract, PDF text, deduplicação SHA-256) | Não |
-| | | `8522` | `4522` | Arquivoteca Redundancy Worker (rclone → Google Drive / S3 — status/admin) | Não |
-| `8530–8532` | **Caderno** | `8530` | `4530` | Caderno Hub (API + Vault Markdown + SQLite FTS5 + SSE + Web PWA + Pairing v2) | Sim (notas/cadernos compartilhados) |
-| | | `8531` | `4531` | Caderno Semantic Worker (embeddings & Q&A local via Ollama) | Não |
-| | | `8532` | `4532` | Caderno Sync / Backup Admin | Não |
-| `8540–8542` | **Hemeroteca** | `8540` | `4540` | Hemeroteca Hub (API + Web PWA + Readability + RSS/Newsletters + Pairing v2) | Opcional (coleções compartilhadas) |
-| | | `8541` | `4541` | Hemeroteca Media Worker (`yt-dlp`, arquivamento offline de vídeos/podcasts) | Não |
-| | | `8542` | `4542` | Hemeroteca Bridges & Importer (exportação EPUB → Biblioteca / vídeo → Cinemateca) | Não |
-| `8550–8552` | **Agenda** | `8550` | `4550` | Agenda Hub (CalDAV / CardDAV + API + Web PWA + Pairing v2) | Sim (agendas compartilhadas) |
-| | | `8551` | `4551` | Agenda Recurrence / Notification Worker (lembretes, convites `.ics`, sync Caderno) | Não |
-| | | `8552` | `4552` | Agenda Backup & Admin | Não |
+| | | `8475` | `8475` | Vitrola Web (Curadoria & Pareamento) | Opcional (somente leitura) |
+| `8480–8482` | **Revela Photos** (`revela-photos`) | `8480` | `4880` | Revela Photos Hub (API + Web PWA + Pareamento + Streaming leve) | Sim (contas/álbuns compartilhados) |
+| | | `8481` | `4881` | Revela Photos Media Worker (thumbnails, transcode HLS, EXIF/CLIP — interno ou status) | Não |
+| | | `8482` | `4882` | Revela Photos Redundancy Status (sync homelab → Google Photos) | Não |
+| `8490–8492` | **Matinê** (`matine`) | `8490` | `4990` | Matinê Hub (API + Web PWA + Pareamento + Watch Party WS) | Sim (contas/salas compartilhadas) |
+| | | `8491` | `4991` | Matinê Streamer / Transcoder HLS (NVENC/VAAPI) | Via `8490` proxy |
+| | | `8492` | `4992` | Matinê Cataloger / Importer (Admin) | Não |
+| `8500–8502` | **Lume Books** (`lume-books`) | `8500` | `4318` / `4500` | Lume Books Tailnet API / Catálogo Web + KOSync (além de `books.example.com`) | Sim |
+| `8510` | **Lobby** (`lobby`) | `8510` | `4510` | Portal Central, Pareamento Único (SSO), Descoberta na Tailnet e Convites de Amigos | Sim (escopo convite) |
+| `8520–8522` | **Baú Drive** (`bau-drive`) | `8520` | `4520` | Baú Drive Hub (API + Web PWA + Pareamento + Arquivos & Busca Full-Text) | Sim (pastas/links compartilhados) |
+| | | `8521` | `4521` | Baú Drive OCR / Indexer Worker (Tesseract, PDF text, deduplicação SHA-256) | Não |
+| | | `8522` | `4522` | Baú Drive Redundancy Worker (rclone → Google Drive / S3 — status/admin) | Não |
+| `8530–8532` | **Nota Bene** (`nota-bene`) | `8530` | `4530` | Nota Bene Hub (API + Vault Markdown + SQLite FTS5 + SSE + Web PWA + Pareamento) | Sim (notas/cadernos compartilhados) |
+| | | `8531` | `4531` | Nota Bene Semantic Worker (embeddings & Q&A local via Ollama) | Não |
+| | | `8532` | `4532` | Nota Bene Sync / Backup Admin | Não |
+| `8540–8542` | **Folio** (`folio`) | `8540` | `4540` | Folio Hub (API + Web PWA + Readability + RSS/Newsletters + Pareamento) | Opcional (coleções compartilhadas) |
+| | | `8541` | `4541` | Folio Media Worker (`yt-dlp`, arquivamento offline de vídeos/podcasts) | Não |
+| | | `8542` | `4542` | Folio Bridges & Importer (exportação EPUB → Lume Books / vídeo → Matinê) | Não |
+| `8550–8552` | **Almanaque** (`almanaque`) | `8550` | `4550` | Almanaque Hub (CalDAV / CardDAV + API + Web PWA + Pareamento) | Sim (agendas compartilhadas) |
+| | | `8551` | `4551` | Almanaque Recurrence / Notification Worker (lembretes, convites `.ics`, sync Nota Bene) | Não |
+| | | `8552` | `4552` | Almanaque Backup & Admin | Não |
+
+> **Engine Room** (`engine-room`, pasta `apps/homelab`) opera como painel/agente de infraestrutura sem porta pública de cliente para amigos. O antigo **Network Console** foi descontinuado.
 
 ## Regras para Novos Serviços
 

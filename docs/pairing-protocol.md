@@ -1,6 +1,6 @@
-# Protocolo de Pareamento v2 da Suite (Padrão Dita)
+# Protocolo de Pareamento
 
-Todos os apps da suite (Dita, Discoteca, Biblioteca, Fototeca, Cinemateca e futuros apps) compartilham o mesmo contrato de pareamento para garantir configuração simples, segura e consistente entre Mac, Linux, Windows, Android, iOS e Web.
+Todos os apps do **SelfStream Hub** (Lobby, Vitrola, Matinê, Revela Photos, Lume Books, Folio, Nota Bene, Baú Drive, Almanaque, Dita Keyboard e Engine Room) compartilham o mesmo contrato de pareamento para garantir configuração simples, segura e consistente entre Mac, Linux, Windows, Android, iOS e Web.
 
 ## 1. Princípio de UX (Configuração Simples + "Avançado")
 
@@ -16,8 +16,8 @@ Todos os apps da suite (Dita, Discoteca, Biblioteca, Fototeca, Cinemateca e futu
 <app>://pair?v=2&name=<nome>&pair=<segredo>&url=<https1>&url=<https2>&fp=<sha256>
 ```
 
-- `<app>`: esquema do app (`nucleo`, `dita`, `discoteca`, `fototeca`, `cinemateca`, `biblioteca`, `arquivoteca`, `caderno`, `hemeroteca`, `agenda`, `homelab`, `netconsole`, `suite`).
-- `v`: `2`.
+- `<app>`: esquema do app (`lobby`, `dita`, `vitrola`, `revela-photos`, `matine`, `lume-books`, `bau-drive`, `nota-bene`, `folio`, `almanaque`, `engine-room`, `suite`).
+- `v`: `2` (versão do protocolo no contrato de URI e `pairing.version: 2` no manifesto).
 - `name`: nome legível do servidor (`encodeURIComponent`, ex.: `SelfStream HomeLab`).
 - `pair`: segredo efêmero de **32 caracteres hex** (16 bytes aleatórios), uso único, validade de **10 minutos**. **Nunca** incluir o token mestre no QR.
 - `url`: pode repetir várias vezes em ordem de preferência:
@@ -28,7 +28,7 @@ Todos os apps da suite (Dita, Discoteca, Biblioteca, Fototeca, Cinemateca e futu
 
 ## 3. Validação TLS por Rota
 
-Implementação de referência em `packages/suite-kit/pairing-v2/tls.ts` (veja também [networking-tailscale-headscale.md](networking-tailscale-headscale.md)):
+Implementação de referência em `packages/suite-kit/pairing-v2/tls.ts` (`@selfstream/kit/pairing/tls` ou `@selfstream/kit/pairing-v2/tls`; veja também [networking-tailscale-headscale.md](networking-tailscale-headscale.md)):
 
 - **Qualquer domínio HTTPS válido** — seja **Tailscale (`*.ts.net`)**, domínio customizado **Headscale + Caddy (`*.<MagicDNSSuffix>`)** ou **domínio público próprio** com certificado válido: validação padrão do sistema operacional (`system-tls`: cadeia TLS + hostname), **sem pinagem manual** e sem exigir `fp`.
 - **IPs privados / LAN / sem DNS** (RFC1918 `10/8`, `172.16/12`, `192.168/16`, mDNS `*.local`, link-local `169.254/16`, `fe80::/10`, CGNAT `100.64/10` sem DNS, IPv6 ULA `fc00::/7`, loopback): **exige** correspondência exata com `fp` (`pinned-lan-fingerprint`).

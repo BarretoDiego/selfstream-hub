@@ -1,19 +1,19 @@
 {
-  "$comment": "Language-neutral service manifest (/.well-known/suite-service.json) conformance fixtures for all apps in the Barreto Personal Suite.",
+  "$comment": "Language-neutral service manifest (/.well-known/suite-service.json) conformance fixtures for all apps in SelfStream Hub.",
   "schemaVersion": 1,
   "manifestPath": "/.well-known/suite-service.json",
   "valid": [
     {
-      "id": "minimal-fototeca",
+      "id": "minimal-revela-photos",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
-        "app": "fototeca",
-        "displayName": "Fototeca",
+        "app": "revela-photos",
+        "displayName": "Revela Photos",
         "version": "0.1.0",
         "pairing": {
           "version": 2,
-          "scheme": "fototeca://pair",
+          "scheme": "revela-photos://pair",
           "claimPath": "/v1/pair/claim"
         },
         "capabilities": ["sync", "streaming-preview", "friend-sharing"],
@@ -24,14 +24,14 @@
     {
       "id": "full-with-links-and-min-client",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
-        "app": "discoteca",
-        "displayName": "Discoteca",
+        "app": "vitrola",
+        "displayName": "Vitrola",
         "version": "1.2.0",
         "pairing": {
           "version": 2,
-          "scheme": "discoteca://pair",
+          "scheme": "vitrola://pair",
           "claimPath": "/v1/pair/claim"
         },
         "capabilities": ["opensubsonic", "podcasts", "lossless-stream"],
@@ -41,25 +41,25 @@
         "links": {
           "repository": "https://github.com/BarretoDiego/discoteca",
           "privacyPolicy": "https://github.com/BarretoDiego/discoteca/blob/main/PRIVACY.md",
-          "web": "https://discoteca.example.com",
-          "docs": "https://suite.example.com/docs/discoteca"
+          "web": "https://vitrola.example.com",
+          "docs": "https://selfstream.example.com/docs/vitrola"
         }
       }
     },
     {
-      "id": "network-console-custom-scheme",
+      "id": "legacy-slug-read-compat",
       "manifest": {
         "suite": "barreto-suite",
         "schemaVersion": 1,
-        "app": "network-console",
-        "displayName": "Network Console",
-        "version": "0.5.0",
+        "app": "fototeca",
+        "displayName": "Revela Photos",
+        "version": "0.1.0",
         "pairing": {
           "version": 2,
-          "scheme": "netconsole://pair",
+          "scheme": "fototeca://pair",
           "claimPath": "/v1/pair/claim"
         },
-        "capabilities": ["diagnostics", "sing-box", "tailscale"],
+        "capabilities": ["sync", "streaming-preview"],
         "healthPath": "/healthz",
         "license": "AGPL-3.0-or-later"
       }
@@ -76,25 +76,25 @@
       "manifest": {
         "suite": "other-suite",
         "schemaVersion": 1,
-        "app": "fototeca",
-        "displayName": "Fototeca",
+        "app": "revela-photos",
+        "displayName": "Revela Photos",
         "version": "0.1.0",
-        "pairing": { "version": 2, "scheme": "fototeca://pair", "claimPath": "/v1/pair/claim" },
+        "pairing": { "version": 2, "scheme": "revela-photos://pair", "claimPath": "/v1/pair/claim" },
         "capabilities": ["sync"],
         "healthPath": "/healthz",
         "license": "AGPL-3.0-or-later"
       },
-      "reason": "suite must be 'barreto-suite'"
+      "reason": "suite must be 'selfstream' (or legacy 'barreto-suite')"
     },
     {
       "id": "wrong-schema-version",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 2,
-        "app": "fototeca",
-        "displayName": "Fototeca",
+        "app": "revela-photos",
+        "displayName": "Revela Photos",
         "version": "0.1.0",
-        "pairing": { "version": 2, "scheme": "fototeca://pair", "claimPath": "/v1/pair/claim" },
+        "pairing": { "version": 2, "scheme": "revela-photos://pair", "claimPath": "/v1/pair/claim" },
         "capabilities": ["sync"],
         "healthPath": "/healthz",
         "license": "AGPL-3.0-or-later"
@@ -104,7 +104,7 @@
     {
       "id": "unknown-app-id",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
         "app": "unknown-app",
         "displayName": "Unknown",
@@ -117,12 +117,27 @@
       "reason": "app must be a registered suite app ID"
     },
     {
+      "id": "discontinued-network-console-rejected",
+      "manifest": {
+        "suite": "selfstream",
+        "schemaVersion": 1,
+        "app": "network-console",
+        "displayName": "Network Console",
+        "version": "0.5.0",
+        "pairing": { "version": 2, "scheme": "netconsole://pair", "claimPath": "/v1/pair/claim" },
+        "capabilities": ["diagnostics"],
+        "healthPath": "/healthz",
+        "license": "AGPL-3.0-or-later"
+      },
+      "reason": "discontinued app network-console must be rejected"
+    },
+    {
       "id": "pairing-v1-rejected",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
         "app": "dita",
-        "displayName": "Dita",
+        "displayName": "Dita Keyboard",
         "version": "0.3.0",
         "pairing": { "version": 1, "scheme": "dita://pair", "claimPath": "/v1/pair/claim" },
         "capabilities": ["dictation"],
@@ -134,10 +149,10 @@
     {
       "id": "invalid-pairing-scheme",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
         "app": "dita",
-        "displayName": "Dita",
+        "displayName": "Dita Keyboard",
         "version": "0.3.0",
         "pairing": { "version": 2, "scheme": "https://dita.example.com", "claimPath": "/v1/pair/claim" },
         "capabilities": ["dictation"],
@@ -149,10 +164,10 @@
     {
       "id": "relative-claim-path",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
         "app": "dita",
-        "displayName": "Dita",
+        "displayName": "Dita Keyboard",
         "version": "0.3.0",
         "pairing": { "version": 2, "scheme": "dita://pair", "claimPath": "v1/pair/claim" },
         "capabilities": ["dictation"],
@@ -164,10 +179,10 @@
     {
       "id": "invalid-capability-characters",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
         "app": "dita",
-        "displayName": "Dita",
+        "displayName": "Dita Keyboard",
         "version": "0.3.0",
         "pairing": { "version": 2, "scheme": "dita://pair", "claimPath": "/v1/pair/claim" },
         "capabilities": ["Bad Capability!"],
@@ -179,10 +194,10 @@
     {
       "id": "relative-health-path",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
         "app": "dita",
-        "displayName": "Dita",
+        "displayName": "Dita Keyboard",
         "version": "0.3.0",
         "pairing": { "version": 2, "scheme": "dita://pair", "claimPath": "/v1/pair/claim" },
         "capabilities": ["dictation"],
@@ -194,10 +209,10 @@
     {
       "id": "empty-license",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
         "app": "dita",
-        "displayName": "Dita",
+        "displayName": "Dita Keyboard",
         "version": "0.3.0",
         "pairing": { "version": 2, "scheme": "dita://pair", "claimPath": "/v1/pair/claim" },
         "capabilities": ["dictation"],
@@ -209,12 +224,12 @@
     {
       "id": "leaked-secret-key",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
-        "app": "biblioteca",
-        "displayName": "Biblioteca",
+        "app": "lume-books",
+        "displayName": "Lume Books",
         "version": "1.0.0",
-        "pairing": { "version": 2, "scheme": "biblioteca://pair", "claimPath": "/v1/pair/claim" },
+        "pairing": { "version": 2, "scheme": "lume-books://pair", "claimPath": "/v1/pair/claim" },
         "capabilities": ["catalog"],
         "healthPath": "/healthz",
         "license": "AGPL-3.0-or-later",
@@ -225,12 +240,12 @@
     {
       "id": "leaked-secret-value",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
-        "app": "biblioteca",
-        "displayName": "Biblioteca",
+        "app": "lume-books",
+        "displayName": "Lume Books",
         "version": "1.0.0",
-        "pairing": { "version": 2, "scheme": "biblioteca://pair", "claimPath": "/v1/pair/claim" },
+        "pairing": { "version": 2, "scheme": "lume-books://pair", "claimPath": "/v1/pair/claim" },
         "capabilities": ["catalog"],
         "healthPath": "/healthz",
         "license": "tskey-auth-k1234567890abcdef"
@@ -240,12 +255,12 @@
     {
       "id": "invalid-link-protocol",
       "manifest": {
-        "suite": "barreto-suite",
+        "suite": "selfstream",
         "schemaVersion": 1,
-        "app": "biblioteca",
-        "displayName": "Biblioteca",
+        "app": "lume-books",
+        "displayName": "Lume Books",
         "version": "1.0.0",
-        "pairing": { "version": 2, "scheme": "biblioteca://pair", "claimPath": "/v1/pair/claim" },
+        "pairing": { "version": 2, "scheme": "lume-books://pair", "claimPath": "/v1/pair/claim" },
         "capabilities": ["catalog"],
         "healthPath": "/healthz",
         "license": "AGPL-3.0-or-later",

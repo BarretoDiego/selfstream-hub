@@ -34,7 +34,7 @@ import {
  * para expor em uma única chamada:
  * - `GET /.well-known/suite-service.json`
  * - `GET <manifest.healthPath>` (opcional, padrão ativo retornando `{ ok: true }`)
- * - Todas as rotas do Pareamento v2 (`/v1/pair*`, `/v1/admin/pair*`, `/v1/admin/devices*`)
+ * - Todas as rotas do Pareamento (`/v1/pair*`, `/v1/admin/pair*`, `/v1/admin/devices*`)
  */
 
 export interface SuiteServerHttpOptions {
@@ -56,7 +56,11 @@ export interface SuiteServerHttpOptions {
 
 function resolveManifest(input: SuiteServiceManifest | BuildServiceManifestInput): SuiteServiceManifest {
   const candidate = input as Partial<SuiteServiceManifest>;
-  if (candidate.suite === "barreto-suite" && candidate.schemaVersion === 1 && candidate.pairing) {
+  if (
+    (candidate.suite === "selfstream" || candidate.suite === "barreto-suite") &&
+    candidate.schemaVersion === 1 &&
+    candidate.pairing
+  ) {
     const check = validateServiceManifest(input);
     if (!check.valid) {
       throw new Error(`Invalid suite service manifest: ${check.errors.join("; ")}`);
@@ -66,7 +70,7 @@ function resolveManifest(input: SuiteServiceManifest | BuildServiceManifestInput
   return buildServiceManifest(input as BuildServiceManifestInput);
 }
 
-/** Router framework-neutro unificado: manifesto + healthPath + Pareamento v2. */
+/** Router framework-neutro unificado: manifesto + healthPath + Pareamento. */
 export function createSuiteRouter(
   opts: SuiteServerHttpOptions,
 ): (req: NeutralHttpRequest) => Promise<NeutralHttpResponse | null> {
@@ -120,7 +124,7 @@ export function createSuiteRouter(
   };
 }
 
-/** Handler Node `http` unificado (manifesto + healthPath + Pareamento v2). */
+/** Handler Node `http` unificado (manifesto + healthPath + Pareamento). */
 export function createSuiteHttpHandler(
   opts: Omit<SuiteServerHttpOptions, "isExtraAdmin"> & {
     isExtraAdmin?: (req: IncomingMessage) => boolean;
@@ -172,7 +176,7 @@ export function createSuiteHttpHandler(
   };
 }
 
-/** Monta manifesto, healthPath (opcional) e todas as rotas do Pareamento v2 em uma app Express. */
+/** Monta manifesto, healthPath (opcional) e todas as rotas do Pareamento em uma app Express. */
 export function mountExpressSuiteRoutes(
   app: ExpressLikeApp,
   opts: SuiteServerHttpOptions,
@@ -219,7 +223,7 @@ export function mountExpressSuiteRoutes(
   return manifest;
 }
 
-/** Registra manifesto, healthPath (opcional) e todas as rotas do Pareamento v2 em uma instância Fastify. */
+/** Registra manifesto, healthPath (opcional) e todas as rotas do Pareamento em uma instância Fastify. */
 export function registerFastifySuiteRoutes(
   fastify: FastifyLikeInstance & ManifestFastifyLikeInstance,
   opts: SuiteServerHttpOptions,

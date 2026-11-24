@@ -13,7 +13,7 @@ import {
 } from "../pairing-v2/pairing.ts";
 
 /**
- * Suíte de conformidade black-box para qualquer servidor HTTP da Barreto Personal Suite
+ * Suíte de conformidade black-box para qualquer servidor HTTP do SelfStream Hub
  * (Node, Python, Go, Rust, Kotlin, Swift).
  *
  * Valida:
@@ -54,7 +54,7 @@ export interface ConformanceOptions {
   adminUrl?: string;
   /** Token Bearer de owner opcional para chamadas admin quando fora de loopback. */
   adminToken?: string;
-  /** Executa o fluxo completo de Pareamento v2 em DEMO_MODE (início -> revogação). */
+  /** Executa o fluxo completo de Pareamento em DEMO_MODE (início -> revogação). */
   demo?: boolean;
   /** Se informado, exige que `manifest.app === expectedApp`. */
   expectedApp?: string;
@@ -209,7 +209,7 @@ export async function runConformanceSuite(opts: ConformanceOptions): Promise<Con
     const rawManifest = manifestRes.value;
     const validRes = await runCheck(
       "manifest.contract",
-      "Contrato do manifesto (schema, pairing v2, license, sem segredos)",
+      "Contrato do manifesto (schema, pairing.version=2, license, sem segredos)",
       async () => {
         const validation = validateServiceManifest(rawManifest);
         if (!validation.valid) {

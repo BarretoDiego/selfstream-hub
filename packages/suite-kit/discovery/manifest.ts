@@ -10,24 +10,47 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 export const SUITE_MANIFEST_PATH = "/.well-known/suite-service.json" as const;
 
+export const SUITE_CANONICAL_NAME = "selfstream" as const;
+export const LEGACY_SUITE_NAMES = ["barreto-suite"] as const;
+export type SuiteIdentifier = typeof SUITE_CANONICAL_NAME | (typeof LEGACY_SUITE_NAMES)[number];
+
 export const SUITE_APP_IDS = [
-  "agenda",
-  "arquivoteca",
-  "biblioteca",
-  "caderno",
-  "cinemateca",
-  "discoteca",
+  "almanaque",
+  "bau-drive",
   "dita",
-  "fototeca",
-  "hemeroteca",
-  "homelab",
-  "network-console",
-  "nucleo",
+  "engine-room",
+  "folio",
+  "lobby",
+  "lume-books",
+  "matine",
+  "nota-bene",
   "portal",
-  "suite-hub",
+  "revela-photos",
+  "vitrola",
 ] as const;
 
 export type SuiteAppId = (typeof SUITE_APP_IDS)[number];
+
+/**
+ * Aliases legados aceitos na leitura/validação de manifestos durante a transição
+ * para os slugs canônicos do SelfStream Hub.
+ */
+export const LEGACY_SUITE_APP_ALIASES = {
+  agenda: "almanaque",
+  arquivoteca: "bau-drive",
+  biblioteca: "lume-books",
+  caderno: "nota-bene",
+  cinemateca: "matine",
+  discoteca: "vitrola",
+  fototeca: "revela-photos",
+  hemeroteca: "folio",
+  homelab: "engine-room",
+  nucleo: "lobby",
+  "suite-hub": "lobby",
+} as const satisfies Record<string, SuiteAppId>;
+
+export type LegacySuiteAppId = keyof typeof LEGACY_SUITE_APP_ALIASES;
+export type AcceptedSuiteAppId = SuiteAppId | LegacySuiteAppId;
 
 export interface SuiteServiceLinks {
   repository?: string;
@@ -37,9 +60,9 @@ export interface SuiteServiceLinks {
 }
 
 export interface SuiteServiceManifest {
-  suite: "barreto-suite";
+  suite: SuiteIdentifier;
   schemaVersion: 1;
-  app: SuiteAppId;
+  app: AcceptedSuiteAppId;
   displayName: string;
   version: string;
   pairing: {
@@ -55,7 +78,7 @@ export interface SuiteServiceManifest {
 }
 
 export interface BuildServiceManifestInput {
-  app: SuiteAppId;
+  app: AcceptedSuiteAppId;
   displayName: string;
   version: string;
   scheme?: string;
@@ -73,6 +96,7 @@ export interface ManifestValidationResult {
 }
 
 const APP_ID_SET = new Set<string>(SUITE_APP_IDS);
+const ACCEPTED_SUITE_NAMES = new Set<string>([SUITE_CANONICAL_NAME, ...LEGACY_SUITE_NAMES]);
 const SCHEME_RE = /^[a-z][a-z0-9+.-]*:\/\/pair$/;
 const CAPABILITY_RE = /^[a-z0-9][a-z0-9._-]*$/;
 const ALLOWED_TOP_KEYS = new Set([
@@ -93,33 +117,41 @@ const FORBIDDEN_SECRET_KEY_RE = /(secret|token|password|passwd|apikey|api_key|pr
 const FORBIDDEN_SECRET_VALUE_RE = /\b(tskey-[a-z0-9-]+|ghp_[a-zA-Z0-9]{20,}|sk-[a-zA-Z0-9]{20,}|Bearer\s+[A-Za-z0-9._-]{16,})\b/;
 
 const DEFAULT_SCHEMES: Record<SuiteAppId, string> = {
-  agenda: "agenda://pair",
-  arquivoteca: "arquivoteca://pair",
-  biblioteca: "biblioteca://pair",
-  caderno: "caderno://pair",
-  cinemateca: "cinemateca://pair",
-  discoteca: "discoteca://pair",
+  almanaque: "almanaque://pair",
+  "bau-drive": "bau-drive://pair",
   dita: "dita://pair",
-  fototeca: "fototeca://pair",
-  hemeroteca: "hemeroteca://pair",
-  homelab: "homelab://pair",
-  "network-console": "netconsole://pair",
-  nucleo: "nucleo://pair",
+  "engine-room": "engine-room://pair",
+  folio: "folio://pair",
+  lobby: "lobby://pair",
+  "lume-books": "lume-books://pair",
+  matine: "matine://pair",
+  "nota-bene": "nota-bene://pair",
   portal: "portal://pair",
-  "suite-hub": "suite://pair",
+  "revela-photos": "revela-photos://pair",
+  vitrola: "vitrola://pair",
 };
+
+/** Resolve um slug canônico ou legado para o `SuiteAppId` canônico, ou `null` se desconhecido. */
+export function resolveSuiteAppId(id: string): SuiteAppId | null {
+  if (APP_ID_SET.has(id)) return id as SuiteAppId;
+  if (Object.prototype.hasOwnProperty.call(LEGACY_SUITE_APP_ALIASES, id)) {
+    return LEGACY_SUITE_APP_ALIASES[id as LegacySuiteAppId];
+  }
+  return null;
+}
 
 /** Constrói e valida um manifesto `/.well-known/suite-service.json`. */
 export function buildServiceManifest(input: BuildServiceManifestInput): SuiteServiceManifest {
+  const canonicalApp = resolveSuiteAppId(input.app);
   const manifest: SuiteServiceManifest = {
-    suite: "barreto-suite",
+    suite: SUITE_CANONICAL_NAME,
     schemaVersion: 1,
-    app: input.app,
+    app: canonicalApp ?? input.app,
     displayName: input.displayName.trim(),
     version: input.version.trim(),
     pairing: {
       version: 2,
-      scheme: (input.scheme ?? DEFAULT_SCHEMES[input.app]).trim(),
+      scheme: (input.scheme ?? (canonicalApp ? DEFAULT_SCHEMES[canonicalApp] : `${input.app}://pair`)).trim(),
       claimPath: (input.claimPath ?? "/v1/pair/claim").trim(),
     },
     capabilities: [...new Set(input.capabilities.map((c) => c.trim()).filter(Boolean))],
@@ -157,7 +189,7 @@ function scanForSecretLeaks(value: unknown, path: string, errors: string[]): voi
   }
 }
 
-/** Valida qualquer objeto JSON contra o contrato de descoberta da Suite. */
+/** Valida qualquer objeto JSON contra o contrato de descoberta do SelfStream Hub. */
 export function validateServiceManifest(input: unknown): ManifestValidationResult {
   const errors: string[] = [];
   if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -173,13 +205,13 @@ export function validateServiceManifest(input: unknown): ManifestValidationResul
     }
   }
 
-  if (obj.suite !== "barreto-suite") {
-    errors.push('suite deve ser "barreto-suite"');
+  if (typeof obj.suite !== "string" || !ACCEPTED_SUITE_NAMES.has(obj.suite)) {
+    errors.push(`suite deve ser "${SUITE_CANONICAL_NAME}"`);
   }
   if (obj.schemaVersion !== 1) {
     errors.push("schemaVersion deve ser 1");
   }
-  if (typeof obj.app !== "string" || !APP_ID_SET.has(obj.app)) {
+  if (typeof obj.app !== "string" || resolveSuiteAppId(obj.app) === null) {
     errors.push(`app deve ser um de: ${SUITE_APP_IDS.join(", ")}`);
   }
   if (typeof obj.displayName !== "string" || obj.displayName.trim().length === 0 || obj.displayName.length > 64) {
@@ -290,7 +322,7 @@ function normalizeValidatedManifest(
   input: SuiteServiceManifest | BuildServiceManifestInput,
 ): SuiteServiceManifest {
   const obj = input as Partial<SuiteServiceManifest>;
-  if (obj.suite === "barreto-suite" && obj.schemaVersion === 1 && obj.pairing) {
+  if (typeof obj.suite === "string" && ACCEPTED_SUITE_NAMES.has(obj.suite) && obj.schemaVersion === 1 && obj.pairing) {
     const check = validateServiceManifest(input);
     if (!check.valid) {
       throw new Error(`Invalid suite service manifest: ${check.errors.join("; ")}`);

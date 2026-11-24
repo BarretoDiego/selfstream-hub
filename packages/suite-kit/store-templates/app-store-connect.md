@@ -2,9 +2,9 @@
 
 ## 1. Identificação do App
 
-- **Bundle ID**: `dev.barreto.<app>` (ver `docs/store-and-cicd.md`)
-- **SKU**: `barreto-suite-<app>`
-- **Esquema Deep Link**: `<app>://pair`
+- **Bundle ID**: `org.selfstream.<slug>` (ver `docs/store-and-cicd.md`)
+- **SKU**: `selfstream-<slug>`
+- **Esquema Deep Link**: `<slug>://pair`
 - **Idioma principal**: Português (Brasil) (`pt-BR`) + secundário Inglês (EUA) (`en-US`)
 - **Licença do código-fonte**: GNU AGPL-3.0-or-later (publicado diretamente pelo detentor dos direitos autorais, Diego Barreto)
 
@@ -22,9 +22,9 @@ Inclua apenas as chaves realmente usadas pelo app:
 
 - `NSCameraUsageDescription`: `"Usamos a câmera exclusivamente para ler o QR Code de pareamento com o seu servidor privado."`
 - `NSLocalNetworkUsageDescription`: `"Usamos a rede local para conectar ao seu servidor doméstico por HTTPS com certificado verificado."`
-- `NSPhotoLibraryUsageDescription` *(Fototeca)*: `"Usamos sua biblioteca de fotos para fazer backup automático para o seu servidor privado."`
-- `NSPhotoLibraryAddUsageDescription` *(Fototeca/Biblioteca)*: `"Usamos esta permissão para salvar itens baixados do seu servidor no dispositivo."`
-- `NSMicrophoneUsageDescription` *(Dita)*: `"Usamos o microfone para transcrever sua voz no servidor configurado por você."`
+- `NSPhotoLibraryUsageDescription` *(Revela Photos)*: `"Usamos sua biblioteca de fotos para fazer backup automático para o seu servidor privado."`
+- `NSPhotoLibraryAddUsageDescription` *(Revela Photos / Lume Books)*: `"Usamos esta permissão para salvar itens baixados do seu servidor no dispositivo."`
+- `NSMicrophoneUsageDescription` *(Dita Keyboard)*: `"Usamos o microfone para transcrever sua voz no servidor configurado por você."`
 
 ## 4. Conformidade & Revisão Apple
 

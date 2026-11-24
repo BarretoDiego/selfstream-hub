@@ -1,6 +1,6 @@
 # Atribuição e Uso Derivado
 
-Este projeto faz parte da **Barreto Personal Suite**, criada por **Diego Barreto** (<https://github.com/BarretoDiego>).
+Este projeto faz parte do **SelfStream Hub**, criado por **Diego Barreto** (<https://github.com/BarretoDiego>).
 
 Ao distribuir versões modificadas ou projetos derivados sob a licença **GNU AGPL-3.0-or-later**:
 

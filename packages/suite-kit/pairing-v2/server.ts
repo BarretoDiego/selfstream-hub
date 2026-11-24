@@ -14,7 +14,7 @@ import {
 } from "./pairing.ts";
 
 /**
- * Implementação de referência do servidor de Pareamento v2 da Suite.
+ * Implementação de referência do servidor de Pareamento do SelfStream Hub.
  *
  * Contratos (docs/pairing-protocol.md):
  * - Segredo efêmero: 32 hex (16 bytes), uso único, TTL 10 min, máx 5 claims (429).
@@ -693,7 +693,7 @@ export function isAdminNeutralRequest(
 }
 
 /**
- * Router framework-neutro para todas as rotas do Pareamento v2:
+ * Router framework-neutro para todas as rotas do Pareamento:
  * - POST /v1/pair/claim
  * - GET  /v1/pair/claim/:id
  * - POST /v1/pair/claim/:id/ack
@@ -705,7 +705,7 @@ export function isAdminNeutralRequest(
  * - GET  /v1/admin/devices
  * - DELETE /v1/admin/devices/:id
  *
- * Retorna `NeutralHttpResponse` se a rota pertence ao Pareamento v2, ou `null` caso contrário.
+ * Retorna `NeutralHttpResponse` se a rota pertence ao Pareamento, ou `null` caso contrário.
  */
 export function createPairingRouter(opts: PairingRouterOptions) {
   const now = opts.now ?? Date.now;
@@ -861,7 +861,7 @@ export function createPairingRouter(opts: PairingRouterOptions) {
 }
 
 /**
- * Handler HTTP Node (`IncomingMessage`/`ServerResponse`) plugável para rotas do Pareamento v2.
+ * Handler HTTP Node (`IncomingMessage`/`ServerResponse`) plugável para rotas do Pareamento.
  * Retorna `true` se a rota foi tratada, `false` caso contrário.
  */
 export function createPairingHttpHandler(opts: PairingHttpHandlerOptions) {
@@ -911,7 +911,7 @@ function sendExpressResponse(res: ExpressLikeResponse, out: NeutralHttpResponse)
   res.status(out.status).json(out.body);
 }
 
-/** Middleware Express (4/5) para todas as rotas de Pareamento v2 (`/v1/pair*`, `/v1/admin/*`). */
+/** Middleware Express (4/5) para todas as rotas de Pareamento (`/v1/pair*`, `/v1/admin/*`). */
 export function createExpressPairingMiddleware(opts: PairingRouterOptions) {
   const router = createPairingRouter(opts);
   return async function expressPairingMiddleware(
@@ -951,7 +951,7 @@ const CANONICAL_PAIRING_ROUTES: ReadonlyArray<{ method: "GET" | "POST" | "DELETE
   { method: "DELETE", url: "/v1/admin/devices/:id" },
 ];
 
-/** Monta todas as rotas canônicas do Pareamento v2 diretamente em uma app Express. */
+/** Monta todas as rotas canônicas do Pareamento diretamente em uma app Express. */
 export function mountExpressPairingRoutes(app: ExpressLikeApp, opts: PairingRouterOptions): void {
   const middleware = createExpressPairingMiddleware(opts);
   for (const r of CANONICAL_PAIRING_ROUTES) {
@@ -961,7 +961,7 @@ export function mountExpressPairingRoutes(app: ExpressLikeApp, opts: PairingRout
   }
 }
 
-/** Registra todas as rotas canônicas do Pareamento v2 em uma instância Fastify (4/5). */
+/** Registra todas as rotas canônicas do Pareamento em uma instância Fastify (4/5). */
 export function registerFastifyPairingRoutes(
   fastify: FastifyLikeInstance,
   opts: PairingRouterOptions,

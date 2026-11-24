@@ -120,8 +120,8 @@ test("runConformanceSuite and CLI pass against compliant server (basic & --demo,
     pairing,
     serverName: "ConformanceLab",
     manifest: {
-      app: "fototeca",
-      displayName: "Fototeca",
+      app: "revela-photos",
+      displayName: "Revela Photos",
       version: "0.2.0",
       capabilities: ["sync", "friend-sharing"],
     },
@@ -143,7 +143,7 @@ test("runConformanceSuite and CLI pass against compliant server (basic & --demo,
 
   try {
     // Programmatic basic check
-    const basic = await runConformanceSuite({ url: baseUrl, expectedApp: "fototeca" });
+    const basic = await runConformanceSuite({ url: baseUrl, expectedApp: "revela-photos" });
     assert.equal(basic.ok, true, JSON.stringify(basic.checks, null, 2));
     assert.equal(basic.summary.total, 4);
 
@@ -151,13 +151,13 @@ test("runConformanceSuite and CLI pass against compliant server (basic & --demo,
     const demoReport = await runConformanceSuite({
       url: baseUrl,
       demo: true,
-      expectedApp: "fototeca",
+      expectedApp: "revela-photos",
     });
     assert.equal(demoReport.ok, true, JSON.stringify(demoReport.checks, null, 2));
     assert.equal(demoReport.summary.total, 13);
     const formatted = formatConformanceReport(demoReport);
     assert.match(formatted, /Result: PASS/);
-    assert.match(formatted, /Fototeca/);
+    assert.match(formatted, /Revela Photos/);
 
     // CLI execution: human output + --demo
     const cliHuman = await execFileAsync(process.execPath, [CLI_PATH, "--url", baseUrl, "--demo"]);
@@ -174,7 +174,7 @@ test("runConformanceSuite and CLI pass against compliant server (basic & --demo,
     const parsedCli = JSON.parse(cliJson.stdout);
     assert.equal(parsedCli.ok, true);
     assert.equal(parsedCli.summary.passed, 13);
-    assert.equal(parsedCli.manifest.app, "fototeca");
+    assert.equal(parsedCli.manifest.app, "revela-photos");
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
@@ -252,8 +252,8 @@ test("runConformanceSuite handles fallback QR (server without uri), expectedApp 
   const handler = createSuiteHttpHandler({
     pairing,
     manifest: {
-      app: "agenda",
-      displayName: "Agenda",
+      app: "almanaque",
+      displayName: "Almanaque",
       version: "0.1.0",
       capabilities: ["caldav"],
     },
@@ -273,7 +273,7 @@ test("runConformanceSuite handles fallback QR (server without uri), expectedApp 
     const okNoUri = await runConformanceSuite({ url: baseUrl, demo: true, adminToken: "unused" });
     assert.equal(okNoUri.ok, true, JSON.stringify(okNoUri.checks, null, 2));
 
-    const wrongApp = await runConformanceSuite({ url: baseUrl, expectedApp: "fototeca" });
+    const wrongApp = await runConformanceSuite({ url: baseUrl, expectedApp: "revela-photos" });
     assert.equal(wrongApp.ok, false);
     assert.ok(wrongApp.checks.some((c) => c.id === "manifest.contract" && !c.passed));
   } finally {
@@ -359,14 +359,21 @@ test("scripts/suite-audit.mjs detects personal/literal *.ts.net leaks, lists mis
   // Fixture apps directory: one clean app with manifest, one dirty app without manifest
   const tmpApps = mkdtempSync(path.join(tmpdir(), "suite-audit-test-"));
   try {
-    mkdirSync(path.join(tmpApps, "clean-app", "src"), { recursive: true });
+    mkdirSync(path.join(tmpApps, "fototeca", "src"), { recursive: true });
     writeFileSync(
-      path.join(tmpApps, "clean-app", "LICENSE"),
+      path.join(tmpApps, "fototeca", "LICENSE"),
       "GNU AFFERO GENERAL PUBLIC LICENSE\nCopyright Diego Barreto\n",
     );
     writeFileSync(
-      path.join(tmpApps, "clean-app", "src", "server.ts"),
+      path.join(tmpApps, "fototeca", "src", "server.ts"),
       'export const p = "/.well-known/suite-service.json"; export const c = "/v1/pair/claim"; export const h = "X-Pair-Secret";\n',
+    );
+
+    // Discontinued network-console must be ignored even if present on disk
+    mkdirSync(path.join(tmpApps, "network-console", "src"), { recursive: true });
+    writeFileSync(
+      path.join(tmpApps, "network-console", "src", "leak.ts"),
+      'export const HOST = "homelab.sua-tailnet.ts.net";\n',
     );
 
     mkdirSync(path.join(tmpApps, "leaky-app", "src"), { recursive: true });
@@ -380,6 +387,9 @@ test("scripts/suite-audit.mjs detects personal/literal *.ts.net leaks, lists mis
     );
 
     const report = auditMod.auditAllApps(tmpApps);
+    assert.equal(report.canonicalAppsExpected, 11);
+    assert.ok(report.apps.some((a: { app: string; dirName: string }) => a.app === "revela-photos" && a.dirName === "fototeca"));
+    assert.equal(report.apps.some((a: { app: string }) => a.app === "network-console"), false);
     assert.deepEqual(report.missingManifestApps, ["leaky-app"]);
     assert.equal(report.appsWithPublicTailnetLeaks.length, 1);
     assert.equal(report.appsWithPublicTailnetLeaks[0].app, "leaky-app");

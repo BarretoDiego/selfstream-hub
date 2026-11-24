@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 
 /**
- * Classificação de rota e validação TLS para o Pareamento v2 da Suite.
+ * Classificação de rota e validação TLS para o Pareamento do SelfStream Hub.
  *
  * Suporta igualmente:
  * - Modo Easy (Tailscale): `*.ts.net` -> validação padrão do SO (`system-tls`).
@@ -201,7 +201,7 @@ export function classifyRouteUrl(
     throw new Error(`URL de pareamento inválida: ${rawUrl}`);
   }
   if (parsed.protocol !== "https:") {
-    throw new Error(`Pareamento v2 exige HTTPS (recebido ${parsed.protocol} em ${rawUrl})`);
+    throw new Error(`Pareamento exige HTTPS (recebido ${parsed.protocol} em ${rawUrl})`);
   }
   const kind = classifyHostname(parsed.hostname, opts);
   const requiresFingerprint =

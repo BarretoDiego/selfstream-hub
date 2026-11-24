@@ -1,5 +1,5 @@
 {
-  "$comment": "Language-neutral Pairing v2 conformance fixtures for TypeScript, Python, Go, Rust, Kotlin, and Swift apps in the Barreto Personal Suite.",
+  "$comment": "Language-neutral Pairing conformance fixtures for TypeScript, Python, Go, Rust, Kotlin, and Swift apps in SelfStream Hub.",
   "schemaVersion": 1,
   "protocolVersion": 2,
   "verificationCodes": [
@@ -72,9 +72,9 @@
     "valid": [
       {
         "id": "tailscale-only",
-        "uri": "fototeca://pair?v=2&name=My+HomeLab&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2Fhomelab.example.ts.net%3A8480",
+        "uri": "revela-photos://pair?v=2&name=My+HomeLab&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2Fhomelab.example.ts.net%3A8480",
         "expected": {
-          "scheme": "fototeca",
+          "scheme": "revela-photos",
           "version": 2,
           "name": "My HomeLab",
           "pair": "00112233445566778899aabbccddeeff",
@@ -83,9 +83,9 @@
       },
       {
         "id": "headscale-custom-domain",
-        "uri": "discoteca://pair?v=2&name=HomeLab&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2Fhomelab.mesh.example.com%3A8475",
+        "uri": "vitrola://pair?v=2&name=HomeLab&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2Fhomelab.mesh.example.com%3A8475",
         "expected": {
-          "scheme": "discoteca",
+          "scheme": "vitrola",
           "version": 2,
           "name": "HomeLab",
           "pair": "00112233445566778899aabbccddeeff",
@@ -109,9 +109,9 @@
       },
       {
         "id": "cgnat-raw-ip-with-fp",
-        "uri": "nucleo://pair?v=2&name=Hub&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2F100.64.0.20%3A8510&fp=034af3180c98d35528c2cbb84099ae875bf58367750198e960e0492812c351b9",
+        "uri": "lobby://pair?v=2&name=Hub&pair=00112233445566778899aabbccddeeff&url=https%3A%2F%2F100.64.0.20%3A8510&fp=034af3180c98d35528c2cbb84099ae875bf58367750198e960e0492812c351b9",
         "expected": {
-          "scheme": "nucleo",
+          "scheme": "lobby",
           "version": 2,
           "name": "Hub",
           "pair": "00112233445566778899aabbccddeeff",

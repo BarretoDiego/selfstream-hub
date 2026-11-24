@@ -48,7 +48,7 @@ import {
 const SAMPLE_DER = Buffer.from("suite-kit-sample-leaf-cert-der-bytes");
 const SAMPLE_FP = computeCertFingerprintSha256(SAMPLE_DER);
 
-test("Pairing v2 mandatory test vector, generators, hashing, and error validation", () => {
+test("Pairing mandatory test vector, generators, hashing, and error validation", () => {
   const code = computeVerificationCode(
     PAIRING_TEST_VECTOR.secret,
     PAIRING_TEST_VECTOR.nonce,

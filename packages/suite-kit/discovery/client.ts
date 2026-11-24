@@ -1,8 +1,10 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import {
+  resolveSuiteAppId,
   SUITE_MANIFEST_PATH,
   validateServiceManifest,
+  type AcceptedSuiteAppId,
   type SuiteAppId,
   type SuiteServiceManifest,
 } from "./manifest.ts";
@@ -10,7 +12,7 @@ import {
 const execFileAsync = promisify(execFile);
 
 /**
- * Portas canônicas de descoberta da Suite na rede mesh (Tailscale ou Headscale + Caddy).
+ * Portas canônicas de descoberta do SelfStream Hub na rede mesh (Tailscale ou Headscale + Caddy).
  * Apenas portas voltadas a clientes/descoberta (nunca portas administrativas).
  */
 export const CANONICAL_SUITE_DISCOVERY_PORTS: ReadonlyArray<{
@@ -18,15 +20,15 @@ export const CANONICAL_SUITE_DISCOVERY_PORTS: ReadonlyArray<{
   port: number;
 }> = [
   { app: "dita", port: 8460 },
-  { app: "discoteca", port: 8475 },
-  { app: "fototeca", port: 8480 },
-  { app: "cinemateca", port: 8490 },
-  { app: "biblioteca", port: 8500 },
-  { app: "nucleo", port: 8510 },
-  { app: "arquivoteca", port: 8520 },
-  { app: "caderno", port: 8530 },
-  { app: "hemeroteca", port: 8540 },
-  { app: "agenda", port: 8550 },
+  { app: "vitrola", port: 8475 },
+  { app: "revela-photos", port: 8480 },
+  { app: "matine", port: 8490 },
+  { app: "lume-books", port: 8500 },
+  { app: "lobby", port: 8510 },
+  { app: "bau-drive", port: 8520 },
+  { app: "nota-bene", port: 8530 },
+  { app: "folio", port: 8540 },
+  { app: "almanaque", port: 8550 },
 ];
 
 export type MeshNetworkMode = "tailscale" | "headscale" | "unknown";
@@ -257,14 +259,15 @@ export class TailnetDiscoveryClient {
   /** Sonda uma lista explícita de URLs base em paralelo (inclui subdomínios Caddy customizados). */
   async discoverBaseUrls(
     baseUrls: readonly string[],
-    opts: { appFilter?: SuiteAppId; checkHealth?: boolean } = {},
+    opts: { appFilter?: AcceptedSuiteAppId; checkHealth?: boolean } = {},
   ): Promise<DiscoveredSuiteService[]> {
+    const filterCanonical = opts.appFilter ? resolveSuiteAppId(opts.appFilter) : null;
     const results = await Promise.all(
       baseUrls.map((url) => this.probeBaseUrl(url, { checkHealth: opts.checkHealth })),
     );
     return results
       .filter((item): item is DiscoveredSuiteService => item !== null)
-      .filter((item) => !opts.appFilter || item.manifest.app === opts.appFilter)
+      .filter((item) => !filterCanonical || resolveSuiteAppId(item.manifest.app) === filterCanonical)
       .sort((a, b) => Number(b.healthy) - Number(a.healthy) || a.latencyMs - b.latencyMs);
   }
 
@@ -276,9 +279,10 @@ export class TailnetDiscoveryClient {
     peers?: readonly TailnetPeer[];
     ports?: readonly number[];
     extraBaseUrls?: readonly string[];
-    appFilter?: SuiteAppId;
+    appFilter?: AcceptedSuiteAppId;
     checkHealth?: boolean;
   } = {}): Promise<DiscoveredSuiteService[]> {
+    const filterCanonical = opts.appFilter ? resolveSuiteAppId(opts.appFilter) : null;
     const peers = opts.peers ?? (await this.listTailnetPeers());
     const ports = opts.ports ?? this.#ports;
     const targets: Array<{ url: string; dnsName?: string }> = [];
@@ -304,7 +308,7 @@ export class TailnetDiscoveryClient {
 
     return found
       .filter((item): item is DiscoveredSuiteService => item !== null)
-      .filter((item) => !opts.appFilter || item.manifest.app === opts.appFilter)
+      .filter((item) => !filterCanonical || resolveSuiteAppId(item.manifest.app) === filterCanonical)
       .sort((a, b) => Number(b.healthy) - Number(a.healthy) || a.latencyMs - b.latencyMs);
   }
 }

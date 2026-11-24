@@ -3,18 +3,22 @@ import http from "node:http";
 import test from "node:test";
 import {
   buildServiceManifest,
+  CANONICAL_SUITE_DISCOVERY_PORTS,
   createExpressManifestHandler,
   createManifestHttpHandler,
   createManifestRouter,
   createSuiteHttpHandler,
   createSuiteRouter,
   detectMeshDnsSuffix,
+  LEGACY_SUITE_APP_ALIASES,
   mountExpressSuiteRoutes,
   PairingV2Server,
   parseTailscaleNetworkInfo,
   parseTailscaleStatusJson,
   registerFastifyManifestRoute,
   registerFastifySuiteRoutes,
+  resolveSuiteAppId,
+  SUITE_APP_IDS,
   SUITE_MANIFEST_PATH,
   TailnetDiscoveryClient,
   validateServiceManifest,
@@ -28,10 +32,19 @@ import {
   type ManifestFastifyLikeReply,
 } from "../src/index.ts";
 
-test("buildServiceManifest creates a valid Barreto Suite manifest and rejects invalid inputs", () => {
+test("buildServiceManifest creates a valid SelfStream Hub manifest, resolves legacy aliases, and rejects invalid/discontinued inputs", () => {
+  assert.equal(SUITE_APP_IDS.includes("network-console" as never), false);
+  assert.equal(SUITE_APP_IDS.length, 12); // 11 apps + portal
+  assert.equal(CANONICAL_SUITE_DISCOVERY_PORTS.length, 10);
+  assert.equal(resolveSuiteAppId("fototeca"), "revela-photos");
+  assert.equal(resolveSuiteAppId("revela-photos"), "revela-photos");
+  assert.equal(resolveSuiteAppId("nucleo"), "lobby");
+  assert.equal(resolveSuiteAppId("network-console"), null);
+  assert.equal(LEGACY_SUITE_APP_ALIASES.discoteca, "vitrola");
+
   const manifest = buildServiceManifest({
-    app: "fototeca",
-    displayName: "Fototeca",
+    app: "revela-photos",
+    displayName: "Revela Photos",
     version: "0.1.0",
     capabilities: ["sync", "streaming-preview", "google-photos-redundancy", "friend-sharing"],
     minClientVersion: "0.1.0",
@@ -40,10 +53,10 @@ test("buildServiceManifest creates a valid Barreto Suite manifest and rejects in
     },
   });
 
-  assert.equal(manifest.suite, "barreto-suite");
+  assert.equal(manifest.suite, "selfstream");
   assert.equal(manifest.schemaVersion, 1);
   assert.equal(manifest.pairing.version, 2);
-  assert.equal(manifest.pairing.scheme, "fototeca://pair");
+  assert.equal(manifest.pairing.scheme, "revela-photos://pair");
   assert.equal(manifest.pairing.claimPath, "/v1/pair/claim");
   assert.equal(manifest.healthPath, "/healthz");
   assert.equal(manifest.license, "AGPL-3.0-or-later");
@@ -51,10 +64,38 @@ test("buildServiceManifest creates a valid Barreto Suite manifest and rejects in
   const check = validateServiceManifest(manifest);
   assert.equal(check.valid, true, check.errors.join(", "));
 
+  // Legacy read compatibility: legacy suite name and legacy app slug are accepted when reading
+  const legacyValid = validateServiceManifest({
+    suite: "barreto-suite",
+    schemaVersion: 1,
+    app: "fototeca",
+    displayName: "Revela Photos",
+    version: "0.1.0",
+    pairing: { version: 2, scheme: "fototeca://pair", claimPath: "/v1/pair/claim" },
+    capabilities: ["sync"],
+    healthPath: "/healthz",
+    license: "AGPL-3.0-or-later",
+  });
+  assert.equal(legacyValid.valid, true, legacyValid.errors.join(", "));
+
+  // Discontinued network-console is rejected
+  const discontinued = validateServiceManifest({
+    suite: "selfstream",
+    schemaVersion: 1,
+    app: "network-console",
+    displayName: "Network Console",
+    version: "0.5.0",
+    pairing: { version: 2, scheme: "netconsole://pair", claimPath: "/v1/pair/claim" },
+    capabilities: ["diagnostics"],
+    healthPath: "/healthz",
+    license: "AGPL-3.0-or-later",
+  });
+  assert.equal(discontinued.valid, false);
+
   assert.throws(
     () =>
       buildServiceManifest({
-        app: "fototeca",
+        app: "revela-photos",
         displayName: "",
         version: "0.1.0",
         capabilities: ["sync"],
@@ -245,8 +286,8 @@ test("parseTailscaleNetworkInfo & parseTailscaleStatusJson cover Tailscale, Head
 
 test("TailnetDiscoveryClient & detectMeshDnsSuffix discover healthy/unhealthy services and tailnet peers", async () => {
   const validManifest = buildServiceManifest({
-    app: "biblioteca",
-    displayName: "Biblioteca",
+    app: "lume-books",
+    displayName: "Lume Books",
     version: "1.0.0",
     capabilities: ["catalog", "epub", "audiobooks"],
   });
@@ -276,8 +317,12 @@ test("TailnetDiscoveryClient & detectMeshDnsSuffix discover healthy/unhealthy se
     const client = new TailnetDiscoveryClient({ timeoutMs: 1000 });
     const discovered = await client.discoverBaseUrls([baseUrl, "http://127.0.0.1:1"]);
     assert.equal(discovered.length, 1);
-    assert.equal(discovered[0].manifest.app, "biblioteca");
+    assert.equal(discovered[0].manifest.app, "lume-books");
     assert.equal(discovered[0].healthy, true);
+
+    // Filter accepts both canonical and legacy alias
+    const byLegacyFilter = await client.discoverBaseUrls([baseUrl], { appFilter: "biblioteca" });
+    assert.equal(byLegacyFilter.length, 1);
 
     const noHealthCheck = await client.probeBaseUrl(baseUrl, { checkHealth: false });
     assert.equal(noHealthCheck?.healthy, true);
@@ -287,7 +332,7 @@ test("TailnetDiscoveryClient & detectMeshDnsSuffix discover healthy/unhealthy se
     assert.equal(unhealthy?.healthy, false);
     healthyFlag = true;
 
-    const filteredOut = await client.discoverBaseUrls([baseUrl], { appFilter: "fototeca" });
+    const filteredOut = await client.discoverBaseUrls([baseUrl], { appFilter: "revela-photos" });
     assert.equal(filteredOut.length, 0);
 
     // Mocked execTailscaleStatus + discoverTailnet with Headscale peers + extraBaseUrls
@@ -343,8 +388,8 @@ test("TailnetDiscoveryClient & detectMeshDnsSuffix discover healthy/unhealthy se
 
 test("Manifest and unified Suite HTTP helpers work across neutral, Node, Express, and Fastify adapters", async () => {
   const manifestInput = {
-    app: "hemeroteca" as const,
-    displayName: "Hemeroteca",
+    app: "folio" as const,
+    displayName: "Folio",
     version: "0.3.0",
     capabilities: ["read-it-later", "rss"],
   };
@@ -355,7 +400,7 @@ test("Manifest and unified Suite HTTP helpers work across neutral, Node, Express
   assert.equal(mRouter({ method: "POST", url: SUITE_MANIFEST_PATH }), null);
   const mRes = mRouter({ method: "GET", url: SUITE_MANIFEST_PATH });
   assert.equal(mRes?.status, 200);
-  assert.equal(mRes?.body.app, "hemeroteca");
+  assert.equal(mRes?.body.app, "folio");
   assert.throws(
     () =>
       createManifestRouter({
@@ -383,7 +428,7 @@ test("Manifest and unified Suite HTTP helpers work across neutral, Node, Express
     },
   );
   assert.equal(status1, 200);
-  assert.equal((body1 as { app: string }).app, "hemeroteca");
+  assert.equal((body1 as { app: string }).app, "folio");
 
   let setHeaderCalled = false;
   expManifest(
@@ -424,7 +469,7 @@ test("Manifest and unified Suite HTTP helpers work across neutral, Node, Express
       return p;
     },
   });
-  assert.equal((fmBody as { app: string }).app, "hemeroteca");
+  assert.equal((fmBody as { app: string }).app, "folio");
 
   // Combined Suite router + healthCheck false -> 503
   const pairing = new PairingV2Server();

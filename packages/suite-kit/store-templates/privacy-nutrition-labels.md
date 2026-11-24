@@ -1,6 +1,6 @@
 # Template — Privacy Nutrition Labels (Apple) & Data Safety (Google Play)
 
-Os apps da **Barreto Personal Suite** operam em arquitetura estritamente **client ↔ servidor privado do próprio usuário** (self-hosted), sem servidores centrais operados pelo desenvolvedor, sem telemetria e sem anúncios.
+Os apps do **SelfStream Hub** operam em arquitetura estritamente **client ↔ servidor privado do próprio usuário** (self-hosted), sem servidores centrais operados pelo desenvolvedor, sem telemetria e sem anúncios.
 
 ## 1. Apple App Privacy (App Store Connect)
 
@@ -18,7 +18,7 @@ Os apps da **Barreto Personal Suite** operam em arquitetura estritamente **clien
 | Seção | Resposta Padrão da Suite |
 |---|---|
 | Does your app collect or share any of the required user data types? | **No** |
-| Is all of the user data collected by your app encrypted in transit? | **Yes** (HTTPS/TLS obrigatório no Pareamento v2 — Tailscale HTTPS ou LAN HTTPS com fingerprint SHA-256) |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** (HTTPS/TLS obrigatório no Pareamento — Tailscale HTTPS ou LAN HTTPS com fingerprint SHA-256) |
 | Third-party SDKs / Ads / Analytics | **None** |
 | Account deletion | Não há contas gerenciadas pelo desenvolvedor; dados locais e tokens de dispositivo (Keystore) podem ser apagados a qualquer momento em **Ajustes → Desparear**. |
 

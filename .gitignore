@@ -1,4 +1,4 @@
-# .gitignore — Suite Umbrella Workspace
+# .gitignore — SelfStream Hub Umbrella Workspace
 .DS_Store
 *.log
 .env
@@ -8,6 +8,7 @@ node_modules/
 dist/
 build/
 tmp/
+docs/private/
 
 # Apps inside apps/ are independent Git repositories or symlinks to existing repos.
 apps/*

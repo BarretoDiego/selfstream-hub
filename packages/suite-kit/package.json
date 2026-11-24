@@ -1,7 +1,7 @@
 {
-  "name": "@barreto-suite/kit",
+  "name": "@selfstream/kit",
   "version": "0.2.0",
-  "description": "Shared Pairing v2, Tailnet Service Discovery, conformance fixtures/CLI, CI/CD, and store templates for the Barreto Personal Suite.",
+  "description": "Shared Pairing, Tailnet Service Discovery, conformance fixtures/CLI, CI/CD, and store templates for SelfStream Hub.",
   "license": "AGPL-3.0-or-later",
   "author": "Diego Barreto <https://github.com/BarretoDiego>",
   "repository": {
@@ -35,6 +35,26 @@
     "./http": {
       "types": "./dist/src/http.d.ts",
       "import": "./dist/src/http.js"
+    },
+    "./pairing": {
+      "types": "./dist/pairing-v2/index.d.ts",
+      "import": "./dist/pairing-v2/index.js"
+    },
+    "./pairing/pairing": {
+      "types": "./dist/pairing-v2/pairing.d.ts",
+      "import": "./dist/pairing-v2/pairing.js"
+    },
+    "./pairing/tls": {
+      "types": "./dist/pairing-v2/tls.d.ts",
+      "import": "./dist/pairing-v2/tls.js"
+    },
+    "./pairing/server": {
+      "types": "./dist/pairing-v2/server.d.ts",
+      "import": "./dist/pairing-v2/server.js"
+    },
+    "./pairing/client": {
+      "types": "./dist/pairing-v2/client.d.ts",
+      "import": "./dist/pairing-v2/client.js"
     },
     "./pairing-v2": {
       "types": "./dist/pairing-v2/index.d.ts",
@@ -82,7 +102,7 @@
     "test": "node --test test/*.test.ts",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-exclude='test/**' test/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "verify:vector": "node --input-type=module -e \"import { computeVerificationCode, PAIRING_TEST_VECTOR } from './pairing-v2/pairing.ts'; const got = computeVerificationCode(PAIRING_TEST_VECTOR.secret, PAIRING_TEST_VECTOR.nonce); if (got !== PAIRING_TEST_VECTOR.expectedCode) { console.error('Pairing v2 vector mismatch:', got); process.exit(1); } console.log('Pairing v2 test vector OK:', got);\""
+    "verify:vector": "node --input-type=module -e \"import { computeVerificationCode, PAIRING_TEST_VECTOR } from './pairing-v2/pairing.ts'; const got = computeVerificationCode(PAIRING_TEST_VECTOR.secret, PAIRING_TEST_VECTOR.nonce); if (got !== PAIRING_TEST_VECTOR.expectedCode) { console.error('Pairing vector mismatch:', got); process.exit(1); } console.log('Pairing test vector OK:', got);\""
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { isValidFingerprintHex, validateRoutesTlsPolicy } from "./tls.ts";
 
 /**
- * Referência oficial do Pareamento v2 da Suite (compatível com Dita e Discoteca).
+ * Referência oficial do Pareamento do SelfStream Hub (compatível com Dita Keyboard e Vitrola).
  *
  * Vetor de teste obrigatório:
  *   secret = "00112233445566778899aabbccddeeff"

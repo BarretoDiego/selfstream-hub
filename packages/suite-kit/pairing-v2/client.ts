@@ -10,7 +10,7 @@ import type { ClaimStatus, DeviceRole, PairedUserInfo } from "./server.ts";
 import { sortRoutesByPreference, type RouteTlsClassification } from "./tls.ts";
 
 /**
- * Cliente de referência do Pareamento v2 da Suite.
+ * Cliente de referência do Pareamento do SelfStream Hub.
  *
  * Fluxo:
  * 1. Lê e valida a URI do QR (`parsePairingUri`) e ordena rotas (Tailscale -> LAN -> Público).

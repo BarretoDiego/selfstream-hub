@@ -1,4 +1,4 @@
-# Lojas de Apps, CI/CD e Padrão Open Source da Suite
+# Lojas de Apps, CI/CD e Padrão Open Source — SelfStream Hub
 
 ## 1. Licença e Atribuição
 
@@ -19,22 +19,23 @@ Antes de qualquer build de loja ou abertura pública do repositório, validar (e
 - [ ] Política de privacidade pública (sem coleta de telemetria, sem anúncios, dados trafegam apenas entre o dispositivo e o servidor escolhido pelo usuário) — template em `packages/suite-kit/legal/PRIVACY_POLICY_TEMPLATE.md`.
 - [ ] Conta demo / modo demonstração offline (`DEMO_MODE=1`) para revisores da Apple App Store e Google Play conseguirem testar o app sem precisar de um homelab configurado — guia em `packages/suite-kit/store-templates/demo-mode-guide.md`.
 
-## 3. Padronização de Identificadores de Pacote (12 Apps)
+## 3. Padronização de Identificadores de Pacote (11 Apps)
 
-| App | Bundle ID / Application ID | Esquema Deep Link |
-|---|---|---|
-| Núcleo | `dev.barreto.nucleo` | `nucleo://` |
-| Dita | `dev.barreto.dita` | `dita://` |
-| Discoteca | `dev.barreto.discoteca` | `discoteca://` |
-| Biblioteca | `dev.barreto.biblioteca` | `biblioteca://` |
-| Fototeca | `dev.barreto.fototeca` | `fototeca://` |
-| Cinemateca | `dev.barreto.cinemateca` | `cinemateca://` |
-| Arquivoteca | `dev.barreto.arquivoteca` | `arquivoteca://` |
-| Caderno | `dev.barreto.caderno` | `caderno://` |
-| Hemeroteca | `dev.barreto.hemeroteca` | `hemeroteca://` |
-| Agenda | `dev.barreto.agenda` | `agenda://` |
-| HomeLab | `dev.barreto.homelab` | `homelab://` |
-| Network Console | `dev.barreto.networkconsole` | `netconsole://` |
+Todos os apps usam o namespace neutro **`org.selfstream.<slug>`** (substituindo identificadores legados vinculados a nome pessoal como `dev.barreto.*`, `com.diego.*` e `br.com.*`).
+
+| App | Slug (`manifest.app`) | Bundle ID / Application ID | Esquema Deep Link |
+|---|---|---|---|
+| **Lobby** | `lobby` | `org.selfstream.lobby` | `lobby://` |
+| **Dita Keyboard** | `dita` | `org.selfstream.dita` | `dita://` |
+| **Vitrola** | `vitrola` | `org.selfstream.vitrola` | `vitrola://` |
+| **Lume Books** | `lume-books` | `org.selfstream.lume-books` | `lume-books://` |
+| **Revela Photos** | `revela-photos` | `org.selfstream.revela-photos` | `revela-photos://` |
+| **Matinê** | `matine` | `org.selfstream.matine` | `matine://` |
+| **Baú Drive** | `bau-drive` | `org.selfstream.bau-drive` | `bau-drive://` |
+| **Nota Bene** | `nota-bene` | `org.selfstream.nota-bene` | `nota-bene://` |
+| **Folio** | `folio` | `org.selfstream.folio` | `folio://` |
+| **Almanaque** | `almanaque` | `org.selfstream.almanaque` | `almanaque://` |
+| **Engine Room** | `engine-room` | `org.selfstream.engine-room` | `engine-room://` |
 
 ## 4. Pipeline CI/CD Padrão (GitHub Actions)
 
@@ -42,7 +43,7 @@ Templates reutilizáveis prontos em `packages/suite-kit/ci-templates/`. Cada rep
 1. **`.github/workflows/ci.yml`** (em todo PR e push em `main`, baseado em `ci-standard.yml`):
    - Typecheck + Lint + Testes unitários (server, web, mobile, desktop).
    - Verificação de `LICENSE` AGPL-3.0-or-later e ausência de segredos (`gitleaks` + regex de tailnet pessoal).
-   - Validação do vetor de teste `625877` do **Pareamento v2**.
+   - Validação do vetor de teste `625877` do **Pareamento**.
 2. **`.github/workflows/release-server.yml`** (em tags `v*`, baseado em `release-docker-ghcr.yml`):
    - Build multi-arch (`linux/amd64`, `linux/arm64` para Raspberry Pi) e publicação no **GHCR** (`ghcr.io/barretodiego/<app>`).
 3. **`.github/workflows/release-mobile.yml`** (em tags `v*` ou manual, baseado em `release-mobile-stores.yml`):

@@ -1,6 +1,6 @@
-# Integração da Suite com o `dev-sync` (Mac ⇄ Homelab)
+# Integração do SelfStream Hub com o `dev-sync` (Mac ⇄ Homelab)
 
-Este documento explica como o workspace **`suite`** e todos os seus **12 apps** (mais o **Portal** institucional) ficam registrados e sincronizados no sistema **`dev-sync`** (`~/.local/share/dev-sync`) entre `diego-mac` e `seu-homelab`, sem quebrar os caminhos legados nem o sync existente.
+Este documento explica como o workspace **`suite`** e todos os seus **11 apps** (mais o **Portal** institucional) ficam registrados e sincronizados no sistema **`dev-sync`** (`~/.local/share/dev-sync`) entre `diego-mac` e `seu-homelab`, sem quebrar os caminhos legados nem o sync existente.
 
 ---
 
@@ -18,24 +18,25 @@ O `dev-sync` mantém `~/Developer` espelhado entre Mac e Homelab usando **três 
 
 ---
 
-## 2. Mapa Atual dos 12 Apps + Raiz + Portal no `dev-sync`
+## 2. Mapa Atual dos 11 Apps + Raiz + Portal no `dev-sync`
 
-| Caminho canônico (`~/Developer/...`) | Symlink de retrocompatibilidade (Mac) | Mecanismo `dev-sync` | Status |
-|---|---|---|---|
-| `suite` | — | `mirrors.txt` *(ou GitHub `BarretoDiego/suite`)* | Registrado em `mirrors.txt` |
-| `suite/apps/nucleo` | — | `mirrors.txt` *(ou GitHub `BarretoDiego/nucleo`)* | Registrado em `mirrors.txt` |
-| `suite/apps/fototeca` | — | `mirrors.txt` *(ou GitHub `BarretoDiego/fototeca`)* | Registrado em `mirrors.txt` |
-| `suite/apps/cinemateca` | — | `mirrors.txt` *(ou GitHub `BarretoDiego/cinemateca`)* | Registrado em `mirrors.txt` |
-| `suite/apps/arquivoteca` | — | `mirrors.txt` *(ou GitHub `BarretoDiego/arquivoteca`)* | Registrado em `mirrors.txt` |
-| `suite/apps/caderno` | — | `mirrors.txt` *(ou GitHub `BarretoDiego/caderno`)* | Registrado em `mirrors.txt` |
-| `suite/apps/hemeroteca` | — | `mirrors.txt` *(ou GitHub `BarretoDiego/hemeroteca`)* | Registrado em `mirrors.txt` |
-| `suite/apps/agenda` | — | `mirrors.txt` *(ou GitHub `BarretoDiego/agenda`)* | Registrado em `mirrors.txt` |
-| `suite/apps/portal` | — | `mirrors.txt` *(ou GitHub `BarretoDiego/suite-portal`)* | Registrado em `mirrors.txt` |
-| `suite/apps/dita` | `open-source/voice-keyboard -> suite/apps/dita` | `mirrors.txt` via `open-source/voice-keyboard` (`git-mirrors/open-source/voice-keyboard.git`) | **Preservado** (zero quebra no espelho existente!) |
-| `suite/apps/biblioteca` | `personal/biblioteca -> suite/apps/biblioteca` | Remote GitHub (`BarretoDiego/biblioteca`) | **Já coberto** |
-| `suite/apps/homelab` | `personal/homelab -> suite/apps/homelab` | Remote GitHub (`BarretoDiego/homelab`) | **Já coberto** |
-| `suite/apps/network-console` | `personal/network-console -> suite/apps/network-console` | Remote GitHub (`BarretoDiego/network-console`) | **Já coberto** |
-| `suite/apps/discoteca` | Symlink temporário → `~/.t3/scratch/...` | Fora do `dev-sync` enquanto for scratch | Promover após fim da thread ativa (ver [discoteca-migration.md](discoteca-migration.md)) |
+| App | Caminho canônico (`~/Developer/...`) | Symlink de retrocompatibilidade (Mac) | Mecanismo `dev-sync` | Status |
+|---|---|---|---|---|
+| **SelfStream Hub** | `suite` | — | `mirrors.txt` *(ou GitHub `BarretoDiego/suite`)* | Registrado em `mirrors.txt` |
+| **Lobby** | `suite/apps/nucleo` | — | `mirrors.txt` *(ou GitHub)* | Registrado em `mirrors.txt` |
+| **Revela Photos** | `suite/apps/fototeca` | — | `mirrors.txt` *(ou GitHub)* | Registrado em `mirrors.txt` |
+| **Matinê** | `suite/apps/cinemateca` | — | `mirrors.txt` *(ou GitHub)* | Registrado em `mirrors.txt` |
+| **Baú Drive** | `suite/apps/arquivoteca` | — | `mirrors.txt` *(ou GitHub)* | Registrado em `mirrors.txt` |
+| **Nota Bene** | `suite/apps/caderno` | — | `mirrors.txt` *(ou GitHub)* | Registrado em `mirrors.txt` |
+| **Folio** | `suite/apps/hemeroteca` | — | `mirrors.txt` *(ou GitHub)* | Registrado em `mirrors.txt` |
+| **Almanaque** | `suite/apps/agenda` | — | `mirrors.txt` *(ou GitHub)* | Registrado em `mirrors.txt` |
+| **Portal** | `suite/apps/portal` | — | `mirrors.txt` *(ou GitHub)* | Registrado em `mirrors.txt` |
+| **Dita Keyboard** | `suite/apps/dita` | `open-source/voice-keyboard -> suite/apps/dita` | `mirrors.txt` via `open-source/voice-keyboard` (`git-mirrors/open-source/voice-keyboard.git`) | **Preservado** (zero quebra no espelho existente!) |
+| **Lume Books** | `suite/apps/biblioteca` | `personal/biblioteca -> suite/apps/biblioteca` | Remote GitHub (`BarretoDiego/biblioteca`) | **Já coberto** |
+| **Engine Room** | `suite/apps/homelab` | `personal/homelab -> suite/apps/homelab` | Remote GitHub (`BarretoDiego/homelab`) | **Já coberto** |
+| **Vitrola** | `suite/apps/discoteca` | Symlink temporário → `~/.t3/scratch/...` | Fora do `dev-sync` enquanto for scratch | Promover após fim da thread ativa (ver [discoteca-migration.md](discoteca-migration.md)) |
+
+> O antigo **Network Console** (`suite/apps/network-console`) foi descontinuado e não faz mais parte do catálogo do SelfStream Hub (o symlink legado em `personal/network-console` permanece preservado no disco).
 
 ---
 
@@ -44,7 +45,7 @@ O `dev-sync` mantém `~/Developer` espelhado entre Mac e Homelab usando **três 
 O arquivo `~/.local/share/dev-sync/mirrors.txt` (sincronizado automaticamente entre Mac e Homelab pelo Syncthing `dev-sync`) já inclui a raiz `suite` e os novos repositórios locais sem remote público:
 
 ```text
-# Suite Pessoal (remover daqui quando ganharem remote origin no GitHub)
+# SelfStream Hub (remover daqui quando ganharem remote origin no GitHub)
 suite
 suite/apps/nucleo
 suite/apps/fototeca
@@ -57,7 +58,7 @@ suite/apps/portal
 ```
 
 > **Por que mantivemos `open-source/voice-keyboard` em `mirrors.txt`?**
-> Porque o espelho bare já existente no homelab é `~/git-mirrors/open-source/voice-keyboard.git` e o remote `homelab` dentro de `suite/apps/dita` aponta para ele. Como `~/Developer/open-source/voice-keyboard` é symlink para `~/Developer/suite/apps/dita`, o `dev-sync-mirror` continua sincronizando o Dita sem criar um espelho duplicado nem exigir reconfiguração imediata no homelab.
+> Porque o espelho bare já existente no homelab é `~/git-mirrors/open-source/voice-keyboard.git` e o remote `homelab` dentro de `suite/apps/dita` aponta para ele. Como `~/Developer/open-source/voice-keyboard` é symlink para `~/Developer/suite/apps/dita`, o `dev-sync-mirror` continua sincronizando o **Dita Keyboard** sem criar um espelho duplicado nem exigir reconfiguração imediata no homelab.
 
 ### Passo 1 — Ativar os espelhos bare no Homelab (quando as threads paralelas concluírem os commits iniciais)
 
@@ -94,7 +95,6 @@ ssh homelab '
   # Alinhar os apps já existentes no homelab via symlink (sem duplicar checkouts nem quebrar T3)
   [ -e ~/Developer/suite/apps/dita ] || ln -sfn ~/Developer/open-source/voice-keyboard ~/Developer/suite/apps/dita
   [ -e ~/Developer/suite/apps/homelab ] || ln -sfn ~/Developer/personal/homelab ~/Developer/suite/apps/homelab
-  [ -e ~/Developer/suite/apps/network-console ] || ln -sfn ~/Developer/personal/network-console ~/Developer/suite/apps/network-console
   [ -e ~/Developer/suite/apps/biblioteca ] || ln -sfn ~/Developer/personal/biblioteca/catalogo-web ~/Developer/suite/apps/biblioteca
 '
 ```
@@ -107,15 +107,15 @@ Quando cada app passar na auditoria (`node scripts/suite-audit.mjs`) e for publi
 
 1. Crie o repositório no GitHub e adicione `origin`:
    ```bash
-   cd ~/Developer/suite/apps/<app>
+   cd ~/Developer/suite/apps/<pasta>
    gh repo create BarretoDiego/<app> --private --source=. --remote=origin --push
    ```
-2. Remova a linha correspondente (`suite/apps/<app>`) de `~/.local/share/dev-sync/mirrors.txt`.
+2. Remova a linha correspondente (`suite/apps/<pasta>`) de `~/.local/share/dev-sync/mirrors.txt`.
 3. No homelab, adicione o mesmo remote `origin` (ou clone via `bin/dev-sync-clone` se ainda não existir lá):
    ```bash
-   ssh homelab "git -C ~/Developer/suite/apps/<app> remote add origin git@github.com:BarretoDiego/<app>.git && git -C ~/Developer/suite/apps/<app> fetch origin"
+   ssh homelab "git -C ~/Developer/suite/apps/<pasta> remote add origin git@github.com:BarretoDiego/<app>.git && git -C ~/Developer/suite/apps/<pasta> fetch origin"
    ```
-4. Para a **Discoteca**, após concluir [discoteca-migration.md](discoteca-migration.md), use diretamente o fluxo GitHub (`BarretoDiego/discoteca`) ou adicione `suite/apps/discoteca` em `mirrors.txt`.
+4. Para o **Vitrola**, após concluir [discoteca-migration.md](discoteca-migration.md), use diretamente o fluxo GitHub (`BarretoDiego/vitrola` ou `BarretoDiego/discoteca`) ou adicione `suite/apps/discoteca` em `mirrors.txt`.
 
 ---
 
@@ -128,10 +128,10 @@ dev-sync-check -m -v
 # No Homelab
 ssh homelab '~/.local/share/dev-sync/bin/dev-sync-check -m -v'
 
-# Auditoria completa dos 12 apps + portal
+# Auditoria completa dos 11 apps + portal
 cd ~/Developer/suite && node scripts/suite-audit.mjs
 ```
 
-## Biblioteca: alinhamento em etapas
+## Lume Books (ex-Biblioteca): alinhamento em etapas
 
-O checkout já tem licença AGPL e um handler para o manifesto e `/healthz`, coberto por `server/suite-discovery.test.mjs`. Integre o Pareamento v2 primeiro em ambiente local ou em homologação, com tokens individuais e revogáveis, mantendo as rotas e a autenticação atuais do catálogo e do KOSync. Use o workflow de CI existente para executar o teste de discovery e a suíte de pareamento antes de habilitar a integração. Valide catálogo, leitura e KOSync em homologação antes de aplicar qualquer mudança a `books.example.com`. Os templates de loja são uma etapa independente da integração do servidor.
+O checkout já tem licença AGPL e um handler para o manifesto e `/healthz`, coberto por `server/suite-discovery.test.mjs`. Integre o Pareamento primeiro em ambiente local ou em homologação, com tokens individuais e revogáveis, mantendo as rotas e a autenticação atuais do catálogo e do KOSync. Use o workflow de CI existente para executar o teste de discovery e a suíte de pareamento antes de habilitar a integração. Valide catálogo, leitura e KOSync em homologação antes de aplicar qualquer mudança a `books.example.com`. Os templates de loja são uma etapa independente da integração do servidor.

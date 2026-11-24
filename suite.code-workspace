@@ -1,56 +1,52 @@
 {
   "folders": [
     {
-      "name": "Suite (Raiz & Docs)",
+      "name": "SelfStream Hub (Raiz & Docs)",
       "path": "."
     },
     {
-      "name": "Núcleo (Suite Hub)",
+      "name": "Lobby (Hub)",
       "path": "apps/nucleo"
     },
     {
-      "name": "Fototeca",
+      "name": "Revela Photos",
       "path": "apps/fototeca"
     },
     {
-      "name": "Cinemateca",
+      "name": "Matinê",
       "path": "apps/cinemateca"
     },
     {
-      "name": "Arquivoteca",
+      "name": "Baú Drive",
       "path": "apps/arquivoteca"
     },
     {
-      "name": "Caderno",
+      "name": "Nota Bene",
       "path": "apps/caderno"
     },
     {
-      "name": "Hemeroteca",
+      "name": "Folio",
       "path": "apps/hemeroteca"
     },
     {
-      "name": "Agenda",
+      "name": "Almanaque",
       "path": "apps/agenda"
     },
     {
-      "name": "Biblioteca",
+      "name": "Lume Books",
       "path": "apps/biblioteca"
     },
     {
-      "name": "Discoteca",
+      "name": "Vitrola",
       "path": "apps/discoteca"
     },
     {
-      "name": "Dita (Voice Keyboard)",
+      "name": "Dita Keyboard",
       "path": "apps/dita"
     },
     {
-      "name": "HomeLab",
+      "name": "Engine Room",
       "path": "apps/homelab"
-    },
-    {
-      "name": "Network Console",
-      "path": "apps/network-console"
     },
     {
       "name": "Portal (Site & Docs)",

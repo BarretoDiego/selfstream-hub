@@ -1,6 +1,6 @@
 # Template — F-Droid & Obtainium (Distribuição Open Source Android)
 
-Todos os apps Android da Barreto Personal Suite devem oferecer distribuição direta fora da Google Play via **GitHub Releases + Obtainium** e estrutura compatível com **F-Droid**.
+Todos os apps Android do **SelfStream Hub** devem oferecer distribuição direta fora da Google Play via **GitHub Releases + Obtainium** e estrutura compatível com **F-Droid**.
 
 ## 1. Requisitos para F-Droid (Builds 100% FOSS)
 
@@ -8,7 +8,7 @@ Todos os apps Android da Barreto Personal Suite devem oferecer distribuição di
   - Não incluir Google Play Services, Firebase Analytics/Crashlytics ou SDKs fechados no flavor FOSS.
   - Assinatura e build determinísticos via Gradle (`./gradlew assembleFossRelease`).
 - **Metadados Fastlane** em `fastlane/metadata/android/` (mesma estrutura usada pela Google Play — o F-Droid lê automaticamente!).
-- **Arquivo de receita F-Droid (`metadata/dev.barreto.<app>.yml`)**:
+- **Arquivo de receita F-Droid (`metadata/org.selfstream.<slug>.yml`)**:
 
 ```yaml
 Categories:
@@ -43,7 +43,7 @@ Inclua no `README.md` do app um botão/bloco para usuários de Android atualizar
 
 ```json
 {
-  "id": "dev.barreto.<app>",
+  "id": "org.selfstream.<slug>",
   "url": "https://github.com/BarretoDiego/<app>",
   "author": "Diego Barreto",
   "name": "<Nome do App>",

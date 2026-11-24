@@ -2,7 +2,7 @@
 
 ## 1. Identificação do Pacote
 
-- **Application ID**: `dev.barreto.<app>` (ex.: `dev.barreto.fototeca`, `dev.barreto.dita`)
+- **Application ID**: `org.selfstream.<slug>` (ex.: `org.selfstream.revela-photos`, `org.selfstream.dita`)
 - **Artefato de loja**: `.aab` assinado (Google Play App Signing habilitado)
 - **Artefato paralelo (GitHub Releases / Obtainium)**: `.apk` assinado com a mesma chave de upload ou chave dedicada documentada em `SHA256SUMS`
 - **Target SDK**: sempre alinhado à exigência atual da Google Play (API 35+)
@@ -31,10 +31,10 @@ fastlane/metadata/android/
 - **Acesso ao App (App Access)**:
   - Selecionar **"Todas as funcionalidades estão disponíveis sem acesso especial"** quando o **Modo Demonstração** estiver disponível em 1 toque na tela inicial, OU fornecer instruções explícitas do botão **"Explorar Modo Demonstração"** caso a revisão solicite credenciais.
 - **Permissões sensíveis** (declarar justificativa somente para os apps que as utilizam):
-  - `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` *(Fototeca)*: core functionality de backup e sincronização de galeria pessoal para o servidor privado do usuário.
-  - `FOREGROUND_SERVICE_MEDIA_PLAYBACK` *(Discoteca / Cinemateca / Biblioteca)*: reprodução contínua de áudio/vídeo.
-  - `FOREGROUND_SERVICE_DATA_SYNC` *(Fototeca)*: upload confiável de backup em segundo plano.
-  - `CAMERA`: leitura do QR Code de Pareamento v2.
+  - `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` *(Revela Photos)*: core functionality de backup e sincronização de galeria pessoal para o servidor privado do usuário.
+  - `FOREGROUND_SERVICE_MEDIA_PLAYBACK` *(Vitrola / Matinê / Lume Books)*: reprodução contínua de áudio/vídeo.
+  - `FOREGROUND_SERVICE_DATA_SYNC` *(Revela Photos)*: upload confiável de backup em segundo plano.
+  - `CAMERA`: leitura do QR Code de Pareamento.
 
 ## 4. Faixas de Publicação Recomendadas
 

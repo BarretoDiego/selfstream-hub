@@ -15,7 +15,7 @@ on:
         type: string
         default: "desktop"
       app-slug:
-        description: "Slug do aplicativo / cask no Homebrew (ex.: dita, discoteca)"
+        description: "Slug do aplicativo / cask no Homebrew (ex.: dita, vitrola)"
         required: true
         type: string
       framework:
@@ -186,7 +186,7 @@ jobs:
 
             url "https://github.com/${REPO}/releases/download/${TAG}/${DMG_NAME}"
             name "${APP_SLUG}"
-            desc "Barreto Personal Suite desktop app (${APP_SLUG})"
+            desc "SelfStream Hub desktop app (${APP_SLUG})"
             homepage "https://github.com/${REPO}"
 
             app "${APP_SLUG}.app"

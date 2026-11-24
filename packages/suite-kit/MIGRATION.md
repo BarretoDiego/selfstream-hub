@@ -1,12 +1,12 @@
-# Guia de Migração — `@barreto-suite/kit`
+# Guia de Migração — `@selfstream/kit`
 
-Este guia explica como migrar cada app da **Barreto Personal Suite** para a implementação canônica de **Pareamento v2**, **Discovery (`/.well-known/suite-service.json`)**, **TLS por rota** e **Conformidade black-box** em `packages/suite-kit`.
+Este guia explica como migrar cada app do **SelfStream Hub** para a implementação canônica de **Pareamento**, **Discovery (`/.well-known/suite-service.json`)**, **TLS por rota** e **Conformidade black-box** em `packages/suite-kit`.
 
 ---
 
 ## 1. Apps Node / TypeScript
 
-### 1.1. Instalar `@barreto-suite/kit` como dependência local
+### 1.1. Instalar `@selfstream/kit` como dependência local
 
 Primeiro gere o build tipado do kit (necessário uma vez após clone limpo; também roda via `prepare`):
 
@@ -14,12 +14,12 @@ Primeiro gere o build tipado do kit (necessário uma vez após clone limpo; tamb
 npm --prefix packages/suite-kit run build
 ```
 
-No `package.json` do servidor do app (ajuste o caminho relativo conforme a profundidade: `file:../../../packages/suite-kit` para `apps/<app>/server`, ou `file:../../packages/suite-kit` para `apps/<app>`):
+No `package.json` do servidor do app (ajuste o caminho relativo conforme a profundidade: `file:../../../packages/suite-kit` para `apps/<pasta>/server`, ou `file:../../packages/suite-kit` para `apps/<pasta>`):
 
 ```json
 {
   "dependencies": {
-    "@barreto-suite/kit": "file:../../../packages/suite-kit"
+    "@selfstream/kit": "file:../../../packages/suite-kit"
   }
 }
 ```
@@ -28,7 +28,7 @@ No `package.json` do servidor do app (ajuste o caminho relativo conforme a profu
 
 ### 1.2. Substituir cópias locais de pairing / TLS / discovery
 
-Remova implementações duplicadas de HMAC-SHA256, `parsePairingUri`, `classifyRouteUrl` e `parseTailscaleNetworkInfo` e importe diretamente do kit:
+Remova implementações duplicadas de HMAC-SHA256, `parsePairingUri`, `classifyRouteUrl` e `parseTailscaleNetworkInfo` e importe diretamente do kit (subpaths `@selfstream/kit/pairing` e `@selfstream/kit/pairing-v2` são equivalentes):
 
 ```ts
 import {
@@ -41,26 +41,26 @@ import {
   sortRoutesByPreference,
   detectMeshDnsSuffix,
   TailnetDiscoveryClient,
-} from "@barreto-suite/kit";
+} from "@selfstream/kit";
 ```
 
-### 1.3. Expor Manifesto + Health + Rotas de Pareamento v2
+### 1.3. Expor Manifesto + Health + Rotas de Pareamento
 
 Escolha o adaptador do framework do seu app — todos compartilham exatamente o mesmo router interno (`createPairingRouter` + `createManifestRouter`):
 
-#### Node `http` puro (ex.: `agenda`, `biblioteca`, `dita`)
+#### Node `http` puro (ex.: `almanaque`, `lume-books`, `dita`)
 
 ```ts
 import http from "node:http";
-import { PairingV2Server, createSuiteHttpHandler } from "@barreto-suite/kit";
+import { PairingV2Server, createSuiteHttpHandler } from "@selfstream/kit";
 
 const pairing = new PairingV2Server({ devicesFile: "./data/devices.json" });
 const suiteHandler = createSuiteHttpHandler({
   pairing,
   serverName: "HomeLab",
   manifest: {
-    app: "agenda",
-    displayName: "Agenda",
+    app: "almanaque",
+    displayName: "Almanaque",
     version: "0.1.0",
     capabilities: ["caldav", "carddav"],
   },
@@ -73,11 +73,11 @@ const server = http.createServer(async (req, res) => {
 });
 ```
 
-#### Fastify 4/5 (ex.: `nucleo`, `fototeca`, `arquivoteca`, `caderno`, `hemeroteca`)
+#### Fastify 4/5 (ex.: `lobby`, `revela-photos`, `bau-drive`, `nota-bene`, `folio`)
 
 ```ts
 import Fastify from "fastify";
-import { PairingV2Server, registerFastifySuiteRoutes } from "@barreto-suite/kit";
+import { PairingV2Server, registerFastifySuiteRoutes } from "@selfstream/kit";
 
 const app = Fastify();
 const pairing = new PairingV2Server({ devicesFile: "./data/devices.json" });
@@ -86,8 +86,8 @@ registerFastifySuiteRoutes(app, {
   pairing,
   serverName: "HomeLab",
   manifest: {
-    app: "fototeca",
-    displayName: "Fototeca",
+    app: "revela-photos",
+    displayName: "Revela Photos",
     version: "0.1.0",
     capabilities: ["sync", "streaming-preview", "friend-sharing"],
   },
@@ -95,11 +95,11 @@ registerFastifySuiteRoutes(app, {
 });
 ```
 
-#### Express 4/5 (ex.: `cinemateca`)
+#### Express 4/5 (ex.: `matine`)
 
 ```ts
 import express from "express";
-import { PairingV2Server, mountExpressSuiteRoutes } from "@barreto-suite/kit";
+import { PairingV2Server, mountExpressSuiteRoutes } from "@selfstream/kit";
 
 const app = express();
 app.use(express.json());
@@ -109,8 +109,8 @@ mountExpressSuiteRoutes(app, {
   pairing,
   serverName: "HomeLab",
   manifest: {
-    app: "cinemateca",
-    displayName: "Cinemateca",
+    app: "matine",
+    displayName: "Matinê",
     version: "0.1.0",
     capabilities: ["curated-cinema", "hls", "watch-party"],
   },
@@ -124,7 +124,7 @@ mountExpressSuiteRoutes(app, {
 
 ## 2. Apps não-Node (Python, Go, Rust, Kotlin, Swift)
 
-Apps em **Python** (`discoteca`), **Go** (`network-console`), **Rust** (`homelab`, `dita/desktop`), **Kotlin** (`dita/android`) e **Swift** (`discoteca/mac-companion`) não dependem de Node em runtime. Para garantir paridade exata:
+Apps em **Python** (`vitrola`), **Rust** (`engine-room`, `dita/desktop`), **Kotlin** (`dita/android`) e **Swift** (`vitrola/mac-companion`) não dependem de Node em runtime. Para garantir paridade exata:
 
 1. **Consumir as fixtures JSON neutras de linguagem** nos testes unitários nativos:
    - `packages/suite-kit/conformance/fixtures/pairing-vectors.json`
@@ -136,7 +136,7 @@ Apps em **Python** (`discoteca`), **Go** (`network-console`), **Rust** (`homelab
      - `tlsRoutes` (tabela completa `system-tls` vs `pinned-lan-fingerprint` para Tailscale, Headscale, público, RFC1918, CGNAT, mDNS, link-local, ULA e loopback)
      - `tailscaleStatus` (saídas de `tailscale status --json` para Tailscale Easy e Headscale Self-Hosted com `MagicDNSSuffix` dinâmico)
    - `packages/suite-kit/conformance/fixtures/manifest-vectors.json`
-     - `valid` / `invalid` (campos obrigatórios, `pairing.version = 2`, rejeição de chaves/valores secretos)
+     - `valid` / `invalid` (campos obrigatórios, `pairing.version = 2`, rejeição de chaves/valores secretos e slugs legados aceitos como compatibilidade de leitura)
 
    Exemplo rápido em Python (`unittest`):
 
@@ -179,9 +179,9 @@ node packages/suite-kit/bin/suite-conformance.mjs \
 Em apps Node, você também pode invocar a mesma suíte programaticamente em um teste (`node:test` / `tsx --test`):
 
 ```ts
-import { runConformanceSuite } from "@barreto-suite/kit/conformance";
+import { runConformanceSuite } from "@selfstream/kit/conformance";
 
-const report = await runConformanceSuite({ url: baseUrl, demo: true, expectedApp: "fototeca" });
+const report = await runConformanceSuite({ url: baseUrl, demo: true, expectedApp: "revela-photos" });
 assert.equal(report.ok, true, JSON.stringify(report.checks, null, 2));
 ```
 
@@ -196,3 +196,14 @@ node scripts/suite-audit.mjs          # Falha (exit 1) se houver hostname pessoa
 node scripts/suite-audit.mjs --strict # Também falha se faltar manifesto /.well-known ou licença AGPLv3
 node scripts/suite-audit.mjs --json   # Relatório estruturado com missingManifestApps e appsWithPublicTailnetLeaks
 ```
+
+---
+
+## 5. Apps em Go/Rust
+
+Apps cujo servidor não roda Node (ex.: **Engine Room**, agentes nativos) têm implementações nativas equivalentes ao `@selfstream/kit`, com as mesmas fixtures, paths e payloads:
+
+- **Go** — `packages/kit-go`, módulo `github.com/selfstream-hub/kit-go` (Go ≥ 1.22, standard library only por padrão). Pacotes `pairing`, `discovery` e `server`. Veja [`packages/kit-go/README.md`](../kit-go/README.md).
+- **Rust** — `packages/kit-rs`, crate `selfstream-kit` (features opcionais `tokio` e `axum`). Módulos `pairing`, `discovery` e `server`. Veja [`packages/kit-rs/README.md`](../kit-rs/README.md).
+
+Ambos consomem os mesmos vetores de `conformance/fixtures/` deste pacote — se você mudar um contrato no TypeScript, atualize os três (TS, Go, Rust) na mesma PR para manter paridade.

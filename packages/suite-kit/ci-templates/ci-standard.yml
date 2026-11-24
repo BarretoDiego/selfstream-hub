@@ -1,4 +1,4 @@
-# Template reutilizável de CI padrão da Barreto Personal Suite
+# Template reutilizável de CI padrão do SelfStream Hub
 # Copie para `.github/workflows/ci.yml` ou chame via `uses:` com workflow_call.
 name: Suite CI Standard
 
@@ -40,7 +40,7 @@ on:
         type: string
         default: "npm test"
       verify-pairing-vector:
-        description: "Executar verificação do vetor de teste 625877 do Pareamento v2"
+        description: "Executar verificação do vetor de teste 625877 do Pareamento"
         required: false
         type: boolean
         default: true
@@ -151,7 +151,7 @@ jobs:
         if: ${{ (inputs.test-command || 'npm test') != '' }}
         run: ${{ inputs.test-command || 'npm test' }}
 
-      - name: Verify Pairing v2 test vector (625877)
+      - name: Verify Pairing test vector (625877)
         if: ${{ inputs.verify-pairing-vector != false }}
         run: |
           node --input-type=module -e "
@@ -161,5 +161,5 @@ jobs:
             const mac = createHmac('sha256', Buffer.from(secret, 'hex')).update(nonce, 'utf8').digest();
             const code = String(mac.readUInt32BE(0) % 1_000_000).padStart(6, '0');
             if (code !== '625877') throw new Error('Expected 625877, got ' + code);
-            console.log('Pairing v2 reference vector verified:', code);
+            console.log('Pairing reference vector verified:', code);
           "

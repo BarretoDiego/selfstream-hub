@@ -1,6 +1,6 @@
-# Guia de Migração Segura da Discoteca (`~/.t3/scratch/` → `suite/apps/discoteca`)
+# Guia de Migração Segura do Vitrola (`~/.t3/scratch/` → `suite/apps/discoteca`)
 
-Este guia descreve o procedimento exato — **sem perda de dados, sem vazar credenciais e sem derrubar o deploy do homelab** — para promover a **Discoteca** da pasta temporária de scratch para um repositório Git dedicado em `~/Developer/suite/apps/discoteca`, com GitHub, projeto no T3 Code e sincronização via `dev-sync`.
+Este guia descreve o procedimento exato — **sem perda de dados, sem vazar credenciais e sem derrubar o deploy do homelab** — para promover o **Vitrola** *(ex-Discoteca)* da pasta temporária de scratch para um repositório Git dedicado em `~/Developer/suite/apps/discoteca`, com GitHub, projeto no T3 Code e sincronização via `dev-sync`.
 
 ---
 
@@ -83,10 +83,10 @@ Dentro de `~/Developer/suite/apps/discoteca`:
 ```bash
 cd "$HOME/Developer/suite/apps/discoteca"
 
-# 1. Copiar licença padrão da Suite (GNU AGPL-3.0-or-later, Diego Barreto)
+# 1. Copiar licença padrão do SelfStream Hub (GNU AGPL-3.0-or-later, Diego Barreto)
 cp "$HOME/Developer/suite/LICENSE" ./LICENSE
 
-# 2. Criar .gitignore unificado na raiz da Discoteca
+# 2. Criar .gitignore unificado na raiz do Vitrola
 cat > .gitignore <<'EOF'
 .DS_Store
 *.log
@@ -112,16 +112,16 @@ find . -maxdepth 3 -name ".env" -o -name "*.key" -o -name "*.pem"
 
 ### 3.1. Sanitização Obrigatória Antes de Abrir no GitHub
 
-A auditoria automática (`node scripts/suite-audit.mjs`) identificou 4 arquivos na Discoteca com referências hardcoded à tailnet pessoal (`homelab.sua-tailnet.ts.net`):
+A auditoria automática (`node scripts/suite-audit.mjs`) identificou 4 arquivos no Vitrola com referências hardcoded à tailnet pessoal (`homelab.sua-tailnet.ts.net`):
 
 1. `homelab-music/discoteca/server.py` (linha ~66): remover fallback hardcoded de `NAVIDROME_PUBLIC`, deixando `os.environ.get("NAVIDROME_PUBLIC", "").rstrip("/")`.
 2. `homelab-music/importer/app.py` (linhas ~305–308): ler URLs dos chips (`Navidrome`, `Lidarr`, `Beets`, `FileBrowser`) a partir de variáveis de ambiente ou caminho relativo, sem host pessoal hardcoded.
 3. `homelab-music/discoteca/static/index.html`: substituir URLs fixas por placeholders neutros (`https://seu-homelab.ts.net:8470`) ou preenchidos dinamicamente pela API.
 4. `expo-client/opensubsonic.ts` (linha ~13): trocar o exemplo no comentário JSDoc por `https://homelab.example.ts.net:8470`.
 
-### 3.2. Alinhamento com a Suite (Recomendado no mesmo ciclo)
+### 3.2. Alinhamento com o SelfStream Hub (Recomendado no mesmo ciclo)
 
-- Expor `GET /.well-known/suite-service.json` e `GET /healthz` em `homelab-music/discoteca/server.py` (schema em `packages/suite-kit/discovery/service-manifest.schema.json`, `app: "discoteca"`, `pairing.scheme: "discoteca://pair"`).
+- Expor `GET /.well-known/suite-service.json` e `GET /healthz` em `homelab-music/discoteca/server.py` (schema em `packages/suite-kit/discovery/service-manifest.schema.json`, `app: "vitrola"`, `displayName: "Vitrola"`, `pairing.scheme: "vitrola://pair"`).
 - Copiar templates de CI/CD de `packages/suite-kit/ci-templates/` para `.github/workflows/ci.yml`.
 - Adicionar `PRIVACY.md` a partir de `packages/suite-kit/legal/PRIVACY_POLICY_TEMPLATE.md`.
 
@@ -133,7 +133,7 @@ git init -b main
 git add .
 # Conferir staged files antes do commit (garantir 0 .env, 0 data/, 0 node_modules/)
 git status -s
-git commit -m "chore: promote Discoteca to dedicated AGPL-3.0-or-later repository"
+git commit -m "chore: promote Vitrola to dedicated AGPL-3.0-or-later repository"
 
 # Validar com o auditor da Suite
 cd "$HOME/Developer/suite"
@@ -152,7 +152,7 @@ gh repo create BarretoDiego/discoteca --private --source=. --remote=origin --pus
 ```
 
 2. **Registrar como Projeto T3 Code**:
-   - No T3 Code (ou via MCP `t3_project_create`), registrar `~/Developer/suite/apps/discoteca` com título `Discoteca`.
+   - No T3 Code (ou via MCP `t3_project_create`), registrar `~/Developer/suite/apps/discoteca` com título `Vitrola`.
    - Mantém `suite.code-workspace` funcionando automaticamente porque o caminho relativo `apps/discoteca` não mudou!
 
 ---
@@ -196,6 +196,6 @@ ssh homelab 'tailscale serve status && systemctl --user status homelab-podcast-d
 
 ## 6. Registrar no `dev-sync` e Limpeza Final
 
-1. Como `BarretoDiego/discoteca` terá remote `origin` no GitHub e checkout em `~/Developer/suite/apps/discoteca` nas duas máquinas, o `dev-sync-check` passa a rastreá-lo automaticamente (veja detalhes em [dev-sync-integration.md](dev-sync-integration.md)).
+1. Como o repositório terá remote `origin` no GitHub e checkout em `~/Developer/suite/apps/discoteca` nas duas máquinas, o `dev-sync-check` passa a rastreá-lo automaticamente (veja detalhes em [dev-sync-integration.md](dev-sync-integration.md)).
 2. Execute `dev-sync-check -v` no Mac e no homelab e confirme ausência de alertas para `suite/apps/discoteca`.
 3. Somente após 1 semana de uso estável (e backup confirmado em `~/.local/share/suite-backups/`), remova a pasta antiga em `~/.t3/scratch/2026-11-22-preciso-criar-um-spotify-pessoal-318c8e61`.

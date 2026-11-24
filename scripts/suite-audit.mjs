@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Suite Continuous Compliance Auditor (`scripts/suite-audit.mjs`)
+ * SelfStream Hub Continuous Compliance Auditor (`scripts/suite-audit.mjs`)
  *
- * Inspeciona (somente leitura) todos os apps em `apps/*` do workspace Suite e
+ * Inspeciona (somente leitura) todos os apps em `apps/*` do workspace SelfStream Hub e
  * gera um relatório objetivo de conformidade:
  * - Licença GNU AGPL-3.0-or-later e atribuição a Diego Barreto
- * - Pareamento v2 (`/v1/pair/claim`, HMAC 625877 / `X-Pair-Secret`)
+ * - Pareamento (`/v1/pair/claim`, HMAC 625877 / `X-Pair-Secret`)
  * - Descoberta `/.well-known/suite-service.json`
  * - Higiene de build público (ausência de tailnet pessoal / segredos hardcoded)
  * - CI/CD (`.github/workflows`) e metadados de loja (`PRIVACY.md`, `fastlane/`, `DEMO_MODE`, etc.)
@@ -36,19 +36,35 @@ const APPS_DIR = path.join(SUITE_ROOT, "apps");
 const DEVELOPER_ROOT = path.join(os.homedir(), "Developer");
 const DEV_SYNC_DIR = path.join(os.homedir(), ".local", "share", "dev-sync");
 
+export const APP_DIR_TO_SLUG = {
+  nucleo: "lobby",
+  fototeca: "revela-photos",
+  cinemateca: "matine",
+  arquivoteca: "bau-drive",
+  caderno: "nota-bene",
+  hemeroteca: "folio",
+  agenda: "almanaque",
+  biblioteca: "lume-books",
+  discoteca: "vitrola",
+  dita: "dita",
+  homelab: "engine-room",
+  portal: "portal",
+};
+
+const IGNORED_APP_DIRS = new Set(["network-console"]);
+
 const CANONICAL_SUITE_APPS = [
-  "nucleo",
-  "fototeca",
-  "cinemateca",
-  "arquivoteca",
-  "caderno",
-  "hemeroteca",
-  "agenda",
-  "biblioteca",
-  "discoteca",
+  "lobby",
+  "revela-photos",
+  "matine",
+  "bau-drive",
+  "nota-bene",
+  "folio",
+  "almanaque",
+  "lume-books",
+  "vitrola",
   "dita",
-  "homelab",
-  "network-console",
+  "engine-room",
 ];
 
 const NON_SERVICE_SITE_APPS = new Set(["portal"]);
@@ -551,12 +567,14 @@ export function auditAllApps(appsDir = APPS_DIR) {
 
   const results = [];
   for (const name of entries) {
+    if (IGNORED_APP_DIRS.has(name)) continue;
+    const slug = APP_DIR_TO_SLUG[name] ?? name;
     const entryPath = path.join(appsDir, name);
     let realPath;
     try {
       realPath = realpathSync(entryPath);
     } catch {
-      results.push({ app: name, error: "broken-symlink" });
+      results.push({ app: slug, dirName: name, error: "broken-symlink" });
       continue;
     }
     if (!statSync(realPath).isDirectory()) continue;
@@ -567,7 +585,8 @@ export function auditAllApps(appsDir = APPS_DIR) {
     const git = checkGitAndDevSync(entryPath, realPath, devSync);
 
     results.push({
-      app: name,
+      app: slug,
+      dirName: name,
       license,
       pairing: sources.pairing,
       discovery: sources.discovery,
@@ -617,7 +636,7 @@ function badge(ok, warn = false) {
 
 export function renderMarkdown(report) {
   const lines = [];
-  lines.push(`# Relatório de Conformidade da Suite`);
+  lines.push(`# Relatório de Conformidade — SelfStream Hub`);
   lines.push(
     `Gerado em: \`${report.generatedAt}\` | Raiz: \`${report.suiteRoot}\` | Apps canônicos: **${report.canonicalAppsPresent}/${report.canonicalAppsExpected}**` +
       (report.extraApps.length ? ` (+ auxiliar: \`${report.extraApps.join("`, `")}\`)` : ""),
@@ -637,7 +656,7 @@ export function renderMarkdown(report) {
   }
   lines.push("");
   lines.push("Triagem estática de arquivos locais. Pareamento, discovery, higiene e CI/CD indicam sinais no checkout. A confirmação em runtime, nos artefatos e nos runners exige testes próprios.", "");
-  lines.push("| App | Licença AGPLv3 | Atribuição | Pareamento v2 | Discovery `.well-known` | Higiene Build Público | CI/CD | Store/Privacy | Git & `dev-sync` |");
+  lines.push("| App | Licença AGPLv3 | Atribuição | Pareamento | Discovery `.well-known` | Higiene Build Público | CI/CD | Store/Privacy | Git & `dev-sync` |");
   lines.push("|---|---|---|---|---|---|---|---|---|");
 
   for (const a of report.apps) {
@@ -692,10 +711,10 @@ export function renderMarkdown(report) {
   for (const a of report.apps) {
     if (a.error) continue;
     lines.push("");
-    lines.push(`### ${a.app} (\`${a.git.realPath}\`)`);
+    lines.push(`### ${a.app}${a.dirName && a.dirName !== a.app ? ` [\`apps/${a.dirName}\`]` : ""} (\`${a.git.realPath}\`)`);
     lines.push(`- **Licença**: ${a.license.type} (${a.license.file ?? "ausente"}) | **Atribuição**: ${badge(a.license.attributionPresent)}`);
     lines.push(
-      `- **Pareamento v2**: ${a.pairing.status}` +
+      `- **Pareamento**: ${a.pairing.status}` +
         (a.pairing.claimFiles.length ? ` (claim: \`${a.pairing.claimFiles.join("`, `")}\`)` : ""),
     );
     lines.push(

@@ -1,6 +1,6 @@
-# Rede Mesh da Suite: Modo Easy (Tailscale) e Modo Full Self-Hosted (Headscale + Caddy)
+# Rede Mesh do SelfStream Hub: Modo Easy (Tailscale) e Modo Full Self-Hosted (Headscale + Caddy)
 
-O padrão de integração da **Barreto Personal Suite** define **dois modos de rede mesh privada** usando o **mesmo cliente oficial do Tailscale** em Linux, macOS, Windows, Android e iOS, sem abrir portas públicas de aplicativos na internet.
+O padrão de integração do **SelfStream Hub** define **dois modos de rede mesh privada** usando o **mesmo cliente oficial do Tailscale** em Linux, macOS, Windows, Android e iOS, sem abrir portas públicas de aplicativos na internet.
 
 | Aspecto | Modo Easy (**Tailscale**) | Modo Full Self-Hosted (**Headscale + Caddy**) |
 |---|---|---|
@@ -19,7 +19,7 @@ O padrão de integração da **Barreto Personal Suite** define **dois modos de r
 1. **Nunca** assuma nem faça hardcode do sufixo `*.ts.net` no código de produção dos apps.
 2. **Descoberta dinâmica de DNS**: sempre leia `MagicDNSSuffix` dinamicamente de `tailscale status --json` (helper oficial em `packages/suite-kit/discovery/client.ts` via `parseTailscaleNetworkInfo()` / `TailnetDiscoveryClient.getNetworkInfo()`).
 3. **Bind interno exclusivo em `127.0.0.1`**: todos os servidores da suite continuam ouvindo apenas em loopback (`127.0.0.1:<porta_local>`). Quem termina TLS e controla acesso é `tailscale serve` (Modo Easy) ou **Caddy** (Modo Full Self-Hosted).
-4. **Encaminhamento de IP real**: tanto `tailscale serve` quanto **Caddy** enviam `X-Forwarded-For`; o Pareamento v2 extrai o último salto (`extractClientIp` em `packages/suite-kit/pairing-v2/server.ts`) para rate limiting sem confiar em headers forjados.
+4. **Encaminhamento de IP real**: tanto `tailscale serve` quanto **Caddy** enviam `X-Forwarded-For`; o Pareamento extrai o último salto (`extractClientIp` em `packages/suite-kit/pairing-v2/server.ts`) para rate limiting sem confiar em headers forjados.
 
 ---
 
@@ -33,15 +33,15 @@ Use as portas canônicas de [ports-and-routes.md](ports-and-routes.md):
 
 ```bash
 # Exemplos (sempre apontando para 127.0.0.1:<porta_local>)
-tailscale serve --bg --https=8510 http://127.0.0.1:4510   # Núcleo (Hub & SSO)
-tailscale serve --bg --https=8480 http://127.0.0.1:4880   # Fototeca
-tailscale serve --bg --https=8490 http://127.0.0.1:4990   # Cinemateca
-tailscale serve --bg --https=8500 http://127.0.0.1:4318   # Biblioteca
-tailscale serve --bg --https=8520 http://127.0.0.1:4520   # Arquivoteca
-tailscale serve --bg --https=8530 http://127.0.0.1:4530   # Caderno
-tailscale serve --bg --https=8540 http://127.0.0.1:4540   # Hemeroteca
-tailscale serve --bg --https=8550 http://127.0.0.1:4550   # Agenda
-tailscale serve --bg --https=8460 http://127.0.0.1:3140   # Dita
+tailscale serve --bg --https=8510 http://127.0.0.1:4510   # Lobby (Hub & SSO)
+tailscale serve --bg --https=8480 http://127.0.0.1:4880   # Revela Photos
+tailscale serve --bg --https=8490 http://127.0.0.1:4990   # Matinê
+tailscale serve --bg --https=8500 http://127.0.0.1:4318   # Lume Books
+tailscale serve --bg --https=8520 http://127.0.0.1:4520   # Baú Drive
+tailscale serve --bg --https=8530 http://127.0.0.1:4530   # Nota Bene
+tailscale serve --bg --https=8540 http://127.0.0.1:4540   # Folio
+tailscale serve --bg --https=8550 http://127.0.0.1:4550   # Almanaque
+tailscale serve --bg --https=8460 http://127.0.0.1:3140   # Dita Keyboard
 ```
 
 ### 2.2. Compartilhamento com amigos (Tailscale Sharing + Grants)
@@ -55,16 +55,16 @@ Compartilhe **apenas** o nó do homelab com o amigo e restrinja as portas no Pol
       "src": ["autogroup:shared"],
       "dst": ["tag:homelab"],
       "ip": [
-        "tcp:8470", // Discoteca (Navidrome)
-        "tcp:8475", // Discoteca Web
-        "tcp:8480", // Fototeca
-        "tcp:8490", // Cinemateca
-        "tcp:8500", // Biblioteca
-        "tcp:8510", // Núcleo
-        "tcp:8520", // Arquivoteca
-        "tcp:8530", // Caderno
-        "tcp:8540", // Hemeroteca
-        "tcp:8550"  // Agenda
+        "tcp:8470", // Vitrola (Navidrome)
+        "tcp:8475", // Vitrola Web
+        "tcp:8480", // Revela Photos
+        "tcp:8490", // Matinê
+        "tcp:8500", // Lume Books
+        "tcp:8510", // Lobby
+        "tcp:8520", // Baú Drive
+        "tcp:8530", // Nota Bene
+        "tcp:8540", // Folio
+        "tcp:8550"  // Almanaque
       ]
     }
   ]
@@ -103,7 +103,7 @@ Depois de conectado, `tailscale status --json` retornará automaticamente:
 - `MagicDNSSuffix: "mesh.seu-dominio.com"`
 - `DNSName: "homelab.mesh.seu-dominio.com."`
 
-O `@barreto-suite/kit` detecta automaticamente `mode: "headscale"` e passa a sondar `https://<peer>.mesh.seu-dominio.com:<porta>` sem nenhuma configuração manual de `.ts.net`.
+O `@selfstream/kit` detecta automaticamente `mode: "headscale"` e passa a sondar `https://<peer>.mesh.seu-dominio.com:<porta>` sem nenhuma configuração manual de `.ts.net`.
 
 ### 3.3. TLS automático com Caddy no Homelab
 
@@ -163,35 +163,35 @@ homelab.mesh.seu-dominio.com:8550 {
 #### Opção 3.3.B — Por subdomínio limpo (`https://<app>.mesh.seu-dominio.com` na porta 443)
 
 ```caddyfile
-nucleo.mesh.seu-dominio.com {
+lobby.mesh.seu-dominio.com {
   bind {$TAILSCALE_IP}
   reverse_proxy 127.0.0.1:4510
 }
-fototeca.mesh.seu-dominio.com {
+revela-photos.mesh.seu-dominio.com {
   bind {$TAILSCALE_IP}
   reverse_proxy 127.0.0.1:4880
 }
-cinemateca.mesh.seu-dominio.com {
+matine.mesh.seu-dominio.com {
   bind {$TAILSCALE_IP}
   reverse_proxy 127.0.0.1:4990
 }
-biblioteca.mesh.seu-dominio.com {
+lume-books.mesh.seu-dominio.com {
   bind {$TAILSCALE_IP}
   reverse_proxy 127.0.0.1:4318
 }
-arquivoteca.mesh.seu-dominio.com {
+bau-drive.mesh.seu-dominio.com {
   bind {$TAILSCALE_IP}
   reverse_proxy 127.0.0.1:4520
 }
-caderno.mesh.seu-dominio.com {
+nota-bene.mesh.seu-dominio.com {
   bind {$TAILSCALE_IP}
   reverse_proxy 127.0.0.1:4530
 }
-hemeroteca.mesh.seu-dominio.com {
+folio.mesh.seu-dominio.com {
   bind {$TAILSCALE_IP}
   reverse_proxy 127.0.0.1:4540
 }
-agenda.mesh.seu-dominio.com {
+almanaque.mesh.seu-dominio.com {
   bind {$TAILSCALE_IP}
   reverse_proxy 127.0.0.1:4550
 }
@@ -201,7 +201,7 @@ dita.mesh.seu-dominio.com {
 }
 ```
 
-> Ambas as opções funcionam de imediato no Pareamento v2: basta colocar a URL HTTPS correspondente no QR (`url=https://...`).
+> Ambas as opções funcionam de imediato no Pareamento: basta colocar a URL HTTPS correspondente no QR (`url=https://...`).
 
 ### 3.4. Compartilhamento com Amigos via Headscale HuJSON ACLs / Grants
 
@@ -210,7 +210,7 @@ Em `/etc/headscale/policy.hujson`, separe os usuários donos (`group:owners`) do
 ```jsonc
 {
   "groups": {
-    "group:owners": ["diego@"],
+    "group:owners": ["owner@"],
     "group:friends": ["amigo1@", "amigo2@"]
   },
   "tagOwners": {
@@ -245,7 +245,7 @@ Em `/etc/headscale/policy.hujson`, separe os usuários donos (`group:owners`) do
 
 ---
 
-## 4. Política Unificada de Validação TLS por Rota (`@barreto-suite/kit`)
+## 4. Política Unificada de Validação TLS por Rota (`@selfstream/kit`)
 
 Independentemente de estar no **Modo Easy (Tailscale)** ou **Modo Full Self-Hosted (Headscale + Caddy)**, a regra de validação TLS em `packages/suite-kit/pairing-v2/tls.ts` é idêntica:
 
@@ -253,7 +253,7 @@ Independentemente de estar no **Modo Easy (Tailscale)** ou **Modo Full Self-Host
 |---|---|---|---|---|
 | **Tailscale MagicDNS** | `https://homelab.tailxxxx.ts.net:8480` | `system-tls` (cadeia do SO) | Não | 1 |
 | **Headscale MagicDNS** (`MagicDNSSuffix` detectado dinamicamente) | `https://homelab.mesh.exemplo.com:8480` | `system-tls` (cadeia do SO) | Não | 1 |
-| **Domínio HTTPS próprio (Caddy / Proxy Reverso)** | `https://fototeca.exemplo.com` | `system-tls` (cadeia do SO) | Não | 3 *(ou 1 se casar com `MagicDNSSuffix`)* |
+| **Domínio HTTPS próprio (Caddy / Proxy Reverso)** | `https://revela-photos.exemplo.com` | `system-tls` (cadeia do SO) | Não | 3 *(ou 1 se casar com `MagicDNSSuffix`)* |
 | **LAN / IP privado / mDNS / CGNAT sem DNS** | `192.168.x.y`, `10.x.y.z`, `172.16-31.x.y`, `100.64.0.0/10`, `*.local`, `169.254/16`, `fe80::/10`, `fc00::/7`, loopback | `pinned-lan-fingerprint` (SHA-256 exato do DER folha) | **Sim (obrigatório)** | 2 |
 
 > **Observação sobre CGNAT `100.64.0.0/10`:** usar um IP cru da Tailnet/Headscale (`https://100.64.0.20:8480`) sem nome DNS não permite validação de hostname Let's Encrypt e por isso exige `fp` explícito no QR. Sempre prefira o hostname DNS do Tailscale ou do Headscale + Caddy.

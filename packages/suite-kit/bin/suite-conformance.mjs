@@ -10,7 +10,7 @@
  *   --admin-url <url>    URL base admin para /v1/admin/* (padrão: --url)
  *   --admin-token <tok>  Bearer token de owner opcional para /v1/admin/*
  *   --app <id>           Exige que manifest.app corresponda ao id informado
- *   --demo               Executa fluxo completo de Pareamento v2 em DEMO_MODE
+ *   --demo               Executa fluxo completo de Pareamento em DEMO_MODE
  *   --timeout <ms>       Timeout por requisição HTTP em ms (padrão: 10000)
  *   --json               Saída estruturada em JSON
  *   -h, --help           Mostra esta ajuda
@@ -29,7 +29,7 @@ function printHelp() {
       "  --admin-url <url>    URL base administrativa para /v1/admin/* (padrão: --url)",
       "  --admin-token <tok>  Token Bearer owner opcional para chamadas admin",
       "  --app <appId>        Valida que manifest.app corresponde ao app informado",
-      "  --demo               Executa o fluxo completo do Pareamento v2 em DEMO_MODE",
+      "  --demo               Executa o fluxo completo do Pareamento em DEMO_MODE",
       "  --timeout <ms>       Timeout por requisição HTTP em ms (padrão: 10000)",
       "  --json               Emite resultado em JSON",
       "  -h, --help           Exibe esta mensagem",

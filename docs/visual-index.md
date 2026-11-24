@@ -4,7 +4,7 @@ O Portal e a documentação usam as mesmas imagens, mantidas no repositório de 
 
 | App | Evidência visual |
 |---|---|
-| [Núcleo](../apps/nucleo/README.md) | Manifesto pendente no checkout |
+| [Núcleo](../apps/nucleo/README.md) | [Manifesto](../apps/nucleo/docs/screenshots/manifest.json) · 3 imagens referenciadas no checkout |
 | [Biblioteca](../apps/biblioteca/README.md) | [Manifesto](../apps/biblioteca/docs/screenshots/manifest.json) · 2 telas Web |
 | [Discoteca](../apps/discoteca) | Manifesto pendente no checkout |
 | [Dita](../apps/dita/README.md) | Manifesto pendente no checkout |
@@ -14,7 +14,7 @@ O Portal e a documentação usam as mesmas imagens, mantidas no repositório de 
 | [Caderno](../apps/caderno/README.md) | Manifesto pendente no checkout |
 | [Hemeroteca](../apps/hemeroteca/README.md) | Manifesto pendente no checkout |
 | [Agenda](../apps/agenda/README.md) | Manifesto pendente no checkout |
-| [HomeLab](../apps/homelab/README.md) | Manifesto pendente no checkout |
+| [HomeLab](../apps/homelab/README.md) | [Manifesto](../apps/homelab/docs/screenshots/manifest.json) · 2 imagens referenciadas no checkout |
 | [Network Console](../apps/network-console/README.md) | Manifesto pendente no checkout |
 
 ## Atualizar as evidências

@@ -45,3 +45,7 @@ Todo o código original desta suite é distribuído sob a licença **GNU Affero 
 - Gratuito e open source para uso pessoal, estudo, modificação e redistribuição.
 - Qualquer projeto derivado ou instância modificada oferecida em rede **também deve ser open source** sob a mesma licença.
 - **Atribuição obrigatória**: preserve os avisos de copyright e referencie o projeto original de **Diego Barreto** (`https://github.com/BarretoDiego`).
+
+## Capturas da Suite
+
+O [índice visual dos 12 apps](docs/visual-index.md) reúne as evidências e o contrato usado pelo Portal.

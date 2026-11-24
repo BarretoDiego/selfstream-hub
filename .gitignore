@@ -1,0 +1,14 @@
+# .gitignore — Suite Umbrella Workspace
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+build/
+tmp/
+
+# Apps inside apps/ are independent Git repositories or symlinks to existing repos.
+apps/*
+!apps/.gitkeep

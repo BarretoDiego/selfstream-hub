@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://suite.barreto.dev/schemas/suite-service.schema.json",
+  "title": "Barreto Suite Service Discovery Manifest",
+  "type": "object",
+  "required": ["suite", "schemaVersion", "app", "displayName", "version", "pairing", "capabilities", "healthPath", "license"],
+  "properties": {
+    "suite": { "const": "barreto-suite" },
+    "schemaVersion": { "const": 1 },
+    "app": {
+      "type": "string",
+      "enum": ["biblioteca", "discoteca", "dita", "fototeca", "cinemateca", "homelab", "network-console", "suite-hub"]
+    },
+    "displayName": { "type": "string" },
+    "version": { "type": "string" },
+    "pairing": {
+      "type": "object",
+      "required": ["version", "scheme", "claimPath"],
+      "properties": {
+        "version": { "const": 2 },
+        "scheme": { "type": "string" },
+        "claimPath": { "type": "string" }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "healthPath": { "type": "string" },
+    "license": { "type": "string" }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "folders": [
+    {
+      "name": "Suite (Raiz & Docs)",
+      "path": "."
+    },
+    {
+      "name": "Fototeca",
+      "path": "apps/fototeca"
+    },
+    {
+      "name": "Cinemateca",
+      "path": "apps/cinemateca"
+    },
+    {
+      "name": "Biblioteca",
+      "path": "apps/biblioteca"
+    },
+    {
+      "name": "Discoteca",
+      "path": "apps/discoteca"
+    },
+    {
+      "name": "Dita (Voice Keyboard)",
+      "path": "apps/dita"
+    },
+    {
+      "name": "HomeLab",
+      "path": "apps/homelab"
+    },
+    {
+      "name": "Network Console",
+      "path": "apps/network-console"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/.git": true,
+      "**/node_modules": true,
+      "**/.expo": true
+    }
+  }
+}

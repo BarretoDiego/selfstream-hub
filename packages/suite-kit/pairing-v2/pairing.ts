@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { isValidFingerprintHex, validateRoutesTlsPolicy } from "./tls.ts";
 
 /**
  * Referência oficial do Pareamento v2 da Suite (compatível com Dita e Discoteca).
@@ -14,6 +15,10 @@ export const PAIRING_TEST_VECTOR = {
   nonce: "0123456789abcdef",
   expectedCode: "625877",
 } as const;
+
+export const SECRET_HEX_RE = /^[0-9a-f]{32}$/i;
+export const NONCE_HEX_RE = /^[0-9a-f]{16}$/i;
+export const DEVICE_TOKEN_HEX_RE = /^[0-9a-f]{64}$/i;
 
 export interface PairingQrPayload {
   scheme: string;
@@ -37,28 +42,56 @@ export function generateDeviceToken(): string {
 }
 
 export function computeVerificationCode(secretHex: string, nonce: string): string {
+  if (!SECRET_HEX_RE.test(secretHex)) {
+    throw new Error("Invalid pair secret: expected 32 hex chars");
+  }
   const key = Buffer.from(secretHex, "hex");
   const digest = createHmac("sha256", key).update(nonce, "utf8").digest();
   const num = digest.readUInt32BE(0) % 1_000_000;
   return String(num).padStart(6, "0");
 }
 
+/** Formata o código de 6 dígitos para leitura humana: "625877" -> "625 877". */
+export function formatVerificationCode(code: string): string {
+  return /^\d{6}$/.test(code) ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
+
 export function buildPairingUri(payload: PairingQrPayload): string {
+  if (!/^[a-z][a-z0-9+.-]*$/i.test(payload.scheme)) {
+    throw new Error(`Invalid pairing URI scheme: ${payload.scheme}`);
+  }
+  if (!payload.name?.trim()) {
+    throw new Error("Pairing payload requires a non-empty server name");
+  }
+  if (!SECRET_HEX_RE.test(payload.pair)) {
+    throw new Error("Pairing payload requires a 32-hex ephemeral secret");
+  }
+  const normalizedFp = payload.fp ? payload.fp.trim().toLowerCase() : undefined;
+  const tlsCheck = validateRoutesTlsPolicy(payload.urls, normalizedFp);
+  if (!tlsCheck.ok) {
+    throw new Error(tlsCheck.error);
+  }
+
   const params = new URLSearchParams();
   params.set("v", "2");
-  params.set("name", payload.name);
-  params.set("pair", payload.pair);
+  params.set("name", payload.name.trim());
+  params.set("pair", payload.pair.toLowerCase());
   for (const url of payload.urls) {
     params.append("url", url);
   }
-  if (payload.fp) {
-    params.set("fp", payload.fp.toLowerCase());
+  if (normalizedFp) {
+    params.set("fp", normalizedFp);
   }
-  return `${payload.scheme}://pair?${params.toString()}`;
+  return `${payload.scheme.toLowerCase()}://pair?${params.toString()}`;
 }
 
 export function parsePairingUri(uri: string): PairingQrPayload {
-  const parsed = new URL(uri);
+  let parsed: URL;
+  try {
+    parsed = new URL(uri);
+  } catch {
+    throw new Error("Malformed pairing URI");
+  }
   if (parsed.hostname !== "pair") {
     throw new Error("Invalid pairing URI host");
   }
@@ -68,15 +101,24 @@ export function parsePairingUri(uri: string): PairingQrPayload {
   }
   const name = parsed.searchParams.get("name")?.trim();
   const pair = parsed.searchParams.get("pair")?.trim();
-  const urls = parsed.searchParams.getAll("url").filter((u) => u.startsWith("https://"));
+  const rawUrls = parsed.searchParams.getAll("url");
+  const urls = rawUrls.filter((u) => u.startsWith("https://"));
   const fp = parsed.searchParams.get("fp")?.trim().toLowerCase() || undefined;
 
-  if (!name || !pair || !/^[0-9a-f]{32}$/i.test(pair) || urls.length === 0) {
+  if (!name || !pair || !SECRET_HEX_RE.test(pair) || urls.length === 0 || urls.length !== rawUrls.length) {
     throw new Error("Incomplete or malformed pairing URI");
+  }
+  if (fp !== undefined && !isValidFingerprintHex(fp)) {
+    throw new Error("Invalid TLS fingerprint (fp) in pairing URI");
+  }
+
+  const tlsCheck = validateRoutesTlsPolicy(urls, fp);
+  if (!tlsCheck.ok) {
+    throw new Error(tlsCheck.error);
   }
 
   return {
-    scheme: parsed.protocol.replace(/:$/, ""),
+    scheme: parsed.protocol.replace(/:$/, "").toLowerCase(),
     version: 2,
     name,
     pair: pair.toLowerCase(),

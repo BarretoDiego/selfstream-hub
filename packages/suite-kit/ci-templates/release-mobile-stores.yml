@@ -1,0 +1,193 @@
+# Template reutilizável para releases Mobile (Google Play, App Store/TestFlight, GitHub Releases/Obtainium)
+# Suporta apps Expo/EAS (Fototeca, Cinemateca, Discoteca) e apps nativos Android/Gradle + Fastlane (Dita).
+name: Release Mobile Stores
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Plataforma(s) a publicar"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+      track:
+        description: "Faixa Google Play (internal, alpha, beta, production)"
+        required: false
+        default: "internal"
+        type: string
+      submit-stores:
+        description: "Submeter automaticamente para Google Play / TestFlight"
+        required: false
+        default: false
+        type: boolean
+  workflow_call:
+    inputs:
+      app-dir:
+        description: "Diretório do projeto mobile"
+        required: false
+        type: string
+        default: "mobile"
+      strategy:
+        description: "eas (Expo/React Native) ou gradle-fastlane (Nativo)"
+        required: false
+        type: string
+        default: "eas"
+      track:
+        description: "Faixa Google Play"
+        required: false
+        type: string
+        default: "internal"
+      submit-stores:
+        description: "Submeter para lojas"
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      EXPO_TOKEN:
+        required: false
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:
+        required: false
+      APP_STORE_CONNECT_API_KEY_JSON:
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  preflight-public-flavor:
+    name: Preflight Public Store Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure no personal tailnet in public mobile sources
+        run: |
+          if git grep -nEI 'seu-homelab\.tail[0-9a-z]+\.ts\.net|sua-tailnet\.ts\.net' -- "${{ inputs.app-dir || 'mobile' }}" ':!*test*' ':!*.md'; then
+            echo "::error::Build de loja não pode conter URL da tailnet pessoal."
+            exit 1
+          fi
+
+  android-build-and-release:
+    name: Android AAB (Play) & APK (GitHub/Obtainium)
+    needs: preflight-public-flavor
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'android' || github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.app-dir || 'mobile' }}
+    env:
+      APP_FLAVOR: public
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build Android via EAS (AAB + APK)
+        if: ${{ (inputs.strategy || 'eas') == 'eas' && secrets.EXPO_TOKEN != '' }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npm ci
+          npx eas-cli build --platform android --profile production --non-interactive --no-wait
+          npx eas-cli build --platform android --profile preview-apk --non-interactive --no-wait
+
+      - name: Submit Android AAB to Google Play via EAS
+        if: ${{ (inputs.strategy || 'eas') == 'eas' && inputs.submit-stores == true && secrets.EXPO_TOKEN != '' }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx eas-cli submit --platform android --profile production --latest --non-interactive
+
+      - name: Build Android AAB & APK via Gradle (Native)
+        if: ${{ (inputs.strategy || 'eas') == 'gradle-fastlane' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release-keystore.jks
+          fi
+          ./gradlew assemblePublicRelease bundlePublicRelease
+          rm -f release-keystore.jks
+
+      - name: Upload Android APK to GitHub Release (Obtainium / F-Droid sideload)
+        if: ${{ (inputs.strategy || 'eas') == 'gradle-fastlane' && startsWith(github.ref, 'refs/tags/v') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ inputs.app-dir || 'mobile' }}/app/build/outputs/apk/public/release/*.apk
+            ${{ inputs.app-dir || 'mobile' }}/app/build/outputs/bundle/public/release/*.aab
+          generate_release_notes: true
+
+      - name: Upload AAB to Google Play Console
+        if: ${{ (inputs.strategy || 'eas') == 'gradle-fastlane' && inputs.submit-stores == true && secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: dev.barreto.${{ github.event.repository.name }}
+          releaseFiles: ${{ inputs.app-dir || 'mobile' }}/app/build/outputs/bundle/public/release/*.aab
+          track: ${{ inputs.track || 'internal' }}
+          status: completed
+
+  ios-build-and-testflight:
+    name: iOS IPA & TestFlight / App Store Connect
+    needs: preflight-public-flavor
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'ios' || github.event_name == 'push' }}
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ${{ inputs.app-dir || 'mobile' }}
+    env:
+      APP_FLAVOR: public
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build iOS IPA via EAS
+        if: ${{ (inputs.strategy || 'eas') == 'eas' && secrets.EXPO_TOKEN != '' }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npm ci
+          npx eas-cli build --platform ios --profile production --non-interactive --no-wait
+
+      - name: Submit iOS IPA to TestFlight / App Store Connect via EAS
+        if: ${{ (inputs.strategy || 'eas') == 'eas' && inputs.submit-stores == true && secrets.EXPO_TOKEN != '' }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx eas-cli submit --platform ios --profile production --latest --non-interactive
+
+      - name: Fastlane iOS Build & TestFlight Upload (Native)
+        if: ${{ (inputs.strategy || 'eas') == 'gradle-fastlane' && secrets.APP_STORE_CONNECT_API_KEY_JSON != '' }}
+        env:
+          APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
+        run: |
+          bundle install
+          bundle exec fastlane ios beta

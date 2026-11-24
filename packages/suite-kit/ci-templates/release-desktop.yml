@@ -1,0 +1,199 @@
+# Template reutilizável para builds Desktop (macOS DMG, Linux .deb/AppImage, Windows MSI)
+# + atualização automática do Homebrew Tap (BarretoDiego/homebrew-tap).
+name: Release Desktop & Homebrew
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      app-dir:
+        description: "Diretório do app desktop (ex.: desktop ou mac-companion)"
+        required: false
+        type: string
+        default: "desktop"
+      app-slug:
+        description: "Slug do aplicativo / cask no Homebrew (ex.: dita, discoteca)"
+        required: true
+        type: string
+      framework:
+        description: "tauri, electron ou swift"
+        required: false
+        type: string
+        default: "tauri"
+      homebrew-tap-repo:
+        description: "Repositório do Homebrew Tap"
+        required: false
+        type: string
+        default: "BarretoDiego/homebrew-tap"
+    secrets:
+      APPLE_CERTIFICATE_BASE64:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_SIGNING_IDENTITY:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      HOMEBREW_TAP_TOKEN:
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    name: Build ${{ matrix.os_name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os_name: macOS
+            runner: macos-15
+            target: universal-apple-darwin
+          - os_name: Linux
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os_name: Windows
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.app-dir || 'desktop' }}
+    env:
+      APP_FLAVOR: public
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Linux desktop dependencies (Tauri/GTK)
+        if: runner.os == 'Linux' && (inputs.framework || 'tauri') == 'tauri'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Setup Rust toolchain (Tauri)
+        if: (inputs.framework || 'tauri') == 'tauri'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Tauri bundle (DMG / .deb + AppImage / MSI)
+        if: (inputs.framework || 'tauri') == 'tauri'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build Electron bundle (DMG / .deb + AppImage / MSI)
+        if: (inputs.framework || 'tauri') == 'electron'
+        run: |
+          npm ci
+          npm run dist
+
+      - name: Build macOS Swift package (.dmg)
+        if: runner.os == 'macOS' && (inputs.framework || 'tauri') == 'swift'
+        run: |
+          swift build -c release
+          if [ -x ./script/package-dmg.sh ]; then
+            ./script/package-dmg.sh
+          fi
+
+      - name: Collect checksums and upload release artifacts
+        shell: bash
+        run: |
+          mkdir -p release-artifacts
+          find . -maxdepth 6 \( -name "*.dmg" -o -name "*.deb" -o -name "*.AppImage" -o -name "*.msi" \) -not -path "./release-artifacts/*" -exec cp {} release-artifacts/ \;
+          if [ -n "$(ls -A release-artifacts 2>/dev/null)" ]; then
+            (cd release-artifacts && shasum -a 256 * > "SHA256SUMS-${{ matrix.os_name }}.txt")
+          fi
+
+      - name: Upload job artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os_name }}
+          path: ${{ inputs.app-dir || 'desktop' }}/release-artifacts/*
+          if-no-files-found: warn
+
+  publish-github-release:
+    name: Publish GitHub Release
+    needs: build-desktop
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist-all
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-all/*
+          generate_release_notes: true
+
+  update-homebrew-tap:
+    name: Update Homebrew Tap Cask
+    needs: publish-github-release
+    if: startsWith(github.ref, 'refs/tags/v') && secrets.HOMEBREW_TAP_TOKEN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-macOS
+          path: mac-artifacts
+
+      - name: Checkout Homebrew Tap
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.homebrew-tap-repo || 'BarretoDiego/homebrew-tap' }}
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+
+      - name: Update cask formula & push
+        env:
+          APP_SLUG: ${{ inputs.app-slug || github.event.repository.name }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          VERSION="${TAG#v}"
+          DMG_FILE=$(ls mac-artifacts/*.dmg | head -n 1)
+          if [ -z "$DMG_FILE" ]; then
+            echo "Nenhum DMG encontrado; pulando atualização do Homebrew."
+            exit 0
+          fi
+          DMG_NAME=$(basename "$DMG_FILE")
+          SHA256=$(sha256sum "$DMG_FILE" | awk '{print $1}')
+          mkdir -p tap/Casks
+          cat > "tap/Casks/${APP_SLUG}.rb" <<EOF
+          cask "${APP_SLUG}" do
+            version "${VERSION}"
+            sha256 "${SHA256}"
+
+            url "https://github.com/${REPO}/releases/download/${TAG}/${DMG_NAME}"
+            name "${APP_SLUG}"
+            desc "Barreto Personal Suite desktop app (${APP_SLUG})"
+            homepage "https://github.com/${REPO}"
+
+            app "${APP_SLUG}.app"
+          end
+          EOF
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Casks/${APP_SLUG}.rb"
+          git diff --cached --quiet || (git commit -m "chore(${APP_SLUG}): bump to ${VERSION}" && git push)

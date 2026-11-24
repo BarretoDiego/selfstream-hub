@@ -3,30 +3,68 @@
   "$id": "https://suite.barreto.dev/schemas/suite-service.schema.json",
   "title": "Barreto Suite Service Discovery Manifest",
   "type": "object",
-  "required": ["suite", "schemaVersion", "app", "displayName", "version", "pairing", "capabilities", "healthPath", "license"],
+  "additionalProperties": false,
+  "required": [
+    "suite",
+    "schemaVersion",
+    "app",
+    "displayName",
+    "version",
+    "pairing",
+    "capabilities",
+    "healthPath",
+    "license"
+  ],
   "properties": {
     "suite": { "const": "barreto-suite" },
     "schemaVersion": { "const": 1 },
     "app": {
       "type": "string",
-      "enum": ["biblioteca", "discoteca", "dita", "fototeca", "cinemateca", "homelab", "network-console", "suite-hub"]
+      "enum": [
+        "agenda",
+        "arquivoteca",
+        "biblioteca",
+        "caderno",
+        "cinemateca",
+        "discoteca",
+        "dita",
+        "fototeca",
+        "hemeroteca",
+        "homelab",
+        "network-console",
+        "nucleo",
+        "portal",
+        "suite-hub"
+      ]
     },
-    "displayName": { "type": "string" },
-    "version": { "type": "string" },
+    "displayName": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "version": { "type": "string", "minLength": 1, "maxLength": 64 },
     "pairing": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["version", "scheme", "claimPath"],
       "properties": {
         "version": { "const": 2 },
-        "scheme": { "type": "string" },
-        "claimPath": { "type": "string" }
+        "scheme": { "type": "string", "pattern": "^[a-z][a-z0-9+.-]*://pair$" },
+        "claimPath": { "type": "string", "pattern": "^/" }
       }
     },
     "capabilities": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" }
     },
-    "healthPath": { "type": "string" },
-    "license": { "type": "string" }
+    "healthPath": { "type": "string", "pattern": "^/" },
+    "license": { "type": "string", "minLength": 1 },
+    "minClientVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": { "type": "string", "format": "uri" },
+        "privacyPolicy": { "type": "string", "format": "uri" },
+        "web": { "type": "string", "format": "uri" },
+        "docs": { "type": "string", "format": "uri" }
+      }
+    }
   }
 }

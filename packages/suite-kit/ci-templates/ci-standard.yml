@@ -1,0 +1,165 @@
+# Template reutilizável de CI padrão da Barreto Personal Suite
+# Copie para `.github/workflows/ci.yml` ou chame via `uses:` com workflow_call.
+name: Suite CI Standard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_call:
+    inputs:
+      node-version:
+        description: "Versão do Node.js"
+        required: false
+        type: string
+        default: "22"
+      working-directory:
+        description: "Diretório do projeto (padrão: raiz)"
+        required: false
+        type: string
+        default: "."
+      install-command:
+        description: "Comando de instalação de dependências"
+        required: false
+        type: string
+        default: "npm ci"
+      lint-command:
+        description: "Comando de lint (vazio para pular)"
+        required: false
+        type: string
+        default: ""
+      typecheck-command:
+        description: "Comando de typecheck"
+        required: false
+        type: string
+        default: "npm run typecheck"
+      test-command:
+        description: "Comando de testes unitários"
+        required: false
+        type: string
+        default: "npm test"
+      verify-pairing-vector:
+        description: "Executar verificação do vetor de teste 625877 do Pareamento v2"
+        required: false
+        type: boolean
+        default: true
+      blocked-tailnet-pattern:
+        description: "Regex de tailnet pessoal proibida em builds públicos (ex.: tail[0-9a-f]+\\.ts\\.net)"
+        required: false
+        type: string
+        default: "seu-homelab\\.tail[0-9a-z]+\\.ts\\.net|sua-tailnet\\.ts\\.net"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene-and-secrets:
+    name: Hygiene, License & Secret Leak Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify AGPL-3.0-or-later LICENSE presence
+        run: |
+          if [ ! -f LICENSE ]; then
+            echo "::error::Arquivo LICENSE ausente na raiz do repositório."
+            exit 1
+          fi
+          if ! grep -qi "GNU AFFERO GENERAL PUBLIC LICENSE" LICENSE; then
+            echo "::error::LICENSE não parece ser GNU AGPL-3.0-or-later."
+            exit 1
+          fi
+          echo "LICENSE AGPL-3.0-or-later OK"
+
+      - name: Guard against personal tailnet & hardcoded credentials in public code
+        env:
+          TAILNET_RE: ${{ inputs.blocked-tailnet-pattern || 'seu-homelab\.tail[0-9a-z]+\.ts\.net|sua-tailnet\.ts\.net' }}
+        run: |
+          set -euo pipefail
+          # Ignora docs pessoais de referência ou exemplos explícitos marcados com suite-allow-personal
+          HITS=$(git grep -nEI "$TAILNET_RE" -- ':!docs/*' ':!.github/*' ':!*.md' ':!*test*' || true)
+          FILTERED=$(printf '%s\n' "$HITS" | grep -v 'suite-allow-personal' || true)
+          if [ -n "$FILTERED" ]; then
+            echo "::error::URL da tailnet pessoal detectada em código de produção/build público:"
+            printf '%s\n' "$FILTERED"
+            exit 1
+          fi
+
+          # Detecção rápida de tokens comuns (Tailscale auth key, GitHub PAT, chaves privadas)
+          SECRET_HITS=$(git grep -nEI 'tskey-(auth|api|client)-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY' -- ':!*test*' || true)
+          if [ -n "$SECRET_HITS" ]; then
+            echo "::error::Possível credencial ou chave privada encontrada no repositório:"
+            printf '%s\n' "$SECRET_HITS"
+            exit 1
+          fi
+          echo "Public build hygiene OK"
+
+      - name: Scan secrets with Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_SUMMARY: "true"
+
+  build-and-test:
+    name: Lint, Typecheck & Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory || '.' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version || '22' }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory || '.' }}/package-lock.json
+
+      - name: Install dependencies
+        if: ${{ (inputs.install-command || 'npm ci') != '' }}
+        run: |
+          if [ -f package-lock.json ] || [ -f package.json ]; then
+            ${{ inputs.install-command || 'npm ci' }}
+          else
+            echo "No package.json found; skipping npm install"
+          fi
+
+      - name: Lint
+        if: ${{ inputs.lint-command != '' }}
+        run: ${{ inputs.lint-command }}
+
+      - name: Typecheck
+        if: ${{ (inputs.typecheck-command || 'npm run typecheck') != '' }}
+        run: |
+          if [ -f package.json ] && node -e "const p=require('./package.json'); process.exit(p.scripts?.typecheck ? 0 : 1)"; then
+            ${{ inputs.typecheck-command || 'npm run typecheck' }}
+          else
+            echo "No typecheck script defined; skipping"
+          fi
+
+      - name: Run unit tests
+        if: ${{ (inputs.test-command || 'npm test') != '' }}
+        run: ${{ inputs.test-command || 'npm test' }}
+
+      - name: Verify Pairing v2 test vector (625877)
+        if: ${{ inputs.verify-pairing-vector != false }}
+        run: |
+          node --input-type=module -e "
+            import { createHmac } from 'node:crypto';
+            const secret = '00112233445566778899aabbccddeeff';
+            const nonce = '0123456789abcdef';
+            const mac = createHmac('sha256', Buffer.from(secret, 'hex')).update(nonce, 'utf8').digest();
+            const code = String(mac.readUInt32BE(0) % 1_000_000).padStart(6, '0');
+            if (code !== '625877') throw new Error('Expected 625877, got ' + code);
+            console.log('Pairing v2 reference vector verified:', code);
+          "

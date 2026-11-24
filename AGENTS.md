@@ -2,7 +2,7 @@
 
 Vale para qualquer agente (Antigravity, Codex, Claude, OpenCode, subagentes e threads delegadas) que trabalhe neste workspace ou em qualquer app da suite.
 
-## 1. Visão geral e mapa de projetos (11 Apps + Portal)
+## 1. Visão geral e mapa de projetos (12 Apps + Portal)
 
 Este workspace agrupa todos os apps proprietários e open source do **SelfStream Hub** integrado à **Tailscale** e ao **SelfStream HomeLab**, seguindo o mesmo padrão de organização multi-repositório do workspace `FieldPRO`.
 
@@ -19,9 +19,10 @@ Este workspace agrupa todos os apps proprietários e open source do **SelfStream
 | **Folio** *(ex-Hemeroteca)* | `folio` (`org.selfstream.folio`) | `apps/hemeroteca` | Repo dedicado em `suite/apps/hemeroteca` | Read-it-later, RSS, newsletters e vídeos offline (`yt-dlp`), com pontes para Lume Books (EPUB) e Matinê | `8540–8542` |
 | **Almanaque** *(ex-Agenda)* | `almanaque` (`org.selfstream.almanaque`) | `apps/agenda` | Repo dedicado em `suite/apps/agenda` | Calendário e contatos privados com compatibilidade nativa CalDAV/CardDAV (iOS/macOS/DAVx⁵) e agendas compartilhadas | `8550–8552` |
 | **Engine Room** *(ex-HomeLab)* | `engine-room` (`org.selfstream.engine-room`) | `apps/homelab` | `BarretoDiego/homelab` *(movido para `suite/apps/homelab`, symlink legado em `personal/homelab`)* | Painel e agente Rust dos nós Tailscale/Headscale (Mac, HomeLab, RPi, S24), limpeza de disco, WoL e serviços | Infra / agente |
-| **Portal** | `portal` | `apps/portal` | Repo dedicado em `suite/apps/portal` *(site público — não editar de outras threads)* | Site institucional SEO, catálogo dos 11 apps, créditos open source e documentação (Modo Easy & Full Self-Hosted) | Site / docs |
+| **Enxame** | `enxame` (`org.selfstream.enxame`) | `apps/enxame` | Repo dedicado em `suite/apps/enxame` | Cliente de torrent e gerenciador de downloads distribuído (controlador + agentes nos nós da malha), entrega em pasta local, outro nó, rede ou inbox dos apps; sem busca em indexadores | Downloads / infra |
+| **Portal** | `portal` | `apps/portal` | Repo dedicado em `suite/apps/portal` *(site público — não editar de outras threads)* | Site institucional SEO, catálogo dos 12 apps, créditos open source e documentação (Modo Easy & Full Self-Hosted) | Site / docs |
 
-> **Nota de descontinuação:** O antigo **Network Console** (`apps/network-console`) foi **descontinuado** e removido do catálogo, dos contratos do `@selfstream/kit`, da auditoria e do Portal. Agora o SelfStream Hub conta com **11 apps** + Portal.
+> **Nota de descontinuação:** O antigo **Network Console** (`apps/network-console`) foi **descontinuado** e removido do catálogo, dos contratos do `@selfstream/kit`, da auditoria e do Portal. Agora o SelfStream Hub conta com **12 apps** + Portal (inclui o Enxame, adicionado em 2026-11-24).
 >
 > **Regra de ouro sobre caminhos:** **Nunca** remova os symlinks de retrocompatibilidade (`open-source/voice-keyboard`, `personal/homelab`, `personal/network-console`, `personal/biblioteca` e o scratch legado da Discoteca) nem renomeie as pastas `apps/<nome>` sem plano de migração. Faça commits em cada repositório separadamente.
 

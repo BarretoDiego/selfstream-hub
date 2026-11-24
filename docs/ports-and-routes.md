@@ -36,6 +36,9 @@ Todos os serviços do **SelfStream Hub** escutam **exclusivamente em `127.0.0.1`
 | `8550–8552` | **Almanaque** (`almanaque`) | `8550` | `4550` | Almanaque Hub (CalDAV / CardDAV + API + Web PWA + Pareamento) | Sim (agendas compartilhadas) |
 | | | `8551` | `4551` | Almanaque Recurrence / Notification Worker (lembretes, convites `.ics`, sync Nota Bene) | Não |
 | | | `8552` | `4552` | Almanaque Backup & Admin | Não |
+| `8640–8649` | **Enxame** (`enxame`) | `8640` | `4640` | Enxame Server (controlador: fila, regras, API + SSE, Web PWA, Pareamento) | Não |
+| | | `8641` | `4641` | Enxame Node (agente de download por nó; só aceita o controlador pareado) | Não |
+| | | `8642–8649` | `4642–4649` | Reservadas | Não |
 
 > **Engine Room** (`engine-room`, pasta `apps/homelab`) opera como painel/agente de infraestrutura sem porta pública de cliente para amigos. O antigo **Network Console** foi descontinuado.
 

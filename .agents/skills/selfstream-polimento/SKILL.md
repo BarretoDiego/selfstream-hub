@@ -10,6 +10,7 @@ description: Coordena ciclos de implementação, conselho independente, correç�
 1. Leia as regras do workspace e registre o objetivo, os fluxos reais, as plataformas e o que precisa ser observado para aceitar a entrega. Preserve as referências e decisões do usuário. Transforme preferências vagas em critérios observáveis, como espaço útil, alcance da ação principal e comportamento ao trocar de modo.
 2. Identifique o checkout, a revisão e as alterações ainda locais. Capture uma linha de base com os fluxos prioritários, resultados de testes e evidência de runtime disponível. Registre bloqueios de acesso ou de ferramenta junto ao cenário afetado.
 3. Antes de paralelizar, estabilize contratos, componentes compartilhados e fixtures. Dê a cada implementador arquivos sob sua responsabilidade e critérios de aceite. Reserve a integração, os contratos compartilhados e o dispositivo exclusivo para responsáveis identificados. Informe aos agentes que há trabalho concorrente. Se houver alterações sem commit, confira como o checkout delegado as receberá antes de iniciar a rodada.
+4. Defina a quantidade de rodadas de todo o loop. Use **3 por padrão**. Se o usuário indicar outra quantidade, por exemplo `rodadas: 5` ou “faça 2 rodadas”, use esse número. A mesma regra vale ao iniciar o loop por um perfil especializado. Registre o total planejado e acompanhe o progresso como `rodada 1 de 3`.
 
 ## Conduza cada rodada
 
@@ -18,7 +19,7 @@ description: Coordena ciclos de implementação, conselho independente, correç�
 3. **Correção.** Encaminhe os achados triados a um implementador diferente do revisor. Passe o cenário, o comportamento esperado, os arquivos autorizados e as regressões relevantes. Preserve a atribuição e o estado dos achados. Trate hipóteses como investigação até haver evidência.
 4. **Validação.** Um validador independente dos implementadores repete os cenários prioritários e verifica efeitos colaterais na versão integrada. O responsável pelo ciclo confere a evidência e registra o resultado. Reabra achados se a mesma falha persistir, a correção causar regressão ou o artefato testado estiver desatualizado.
 
-Para um pedido amplo de polimento, planeje três rodadas como nas entregas da Suite, ajustadas ao número indicado pelo usuário, ao orçamento e ao escopo. Use focos distintos quando úteis: fluxos e acabamento, transições e perda de estado, e regressão integrada no alvo. Valide depois da última correção. Uma rodada sem achados pode fechar com evidência dos cenários executados. Se restarem falhas críticas, continue dentro do escopo e do orçamento ou registre o bloqueio concreto. Quando delegação estiver indisponível, faça as passagens possíveis e declare que foram conduzidas pela mesma pessoa ou agente.
+Distribua focos como fluxos e acabamento, transições e perda de estado, e regressão integrada conforme o número de rodadas. Conte uma rodada quando a versão integrada for avaliada, os achados da rodada forem tratados e o validador registrar a evidência. Uma rodada sem achados também conta com evidência dos cenários executados. Valide depois da última correção. Se um bloqueio impedir completar o plano, informe quantas rodadas foram concluídas e o que ficou pendente. Quando delegação estiver indisponível, faça as passagens possíveis e identifique quem as conduziu.
 
 ## Integre e feche
 

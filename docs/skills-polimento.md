@@ -15,9 +15,9 @@ Comece com `$selfstream-polimento` para coordenar o ciclo completo. Se o trabalh
 | `selfstream-polimento-testes` | Transformar cenários de produto em testes e validar cobertura e regressões. |
 | `selfstream-polimento-integracao` | Verificar pareamento, sincronização e integração entre apps, dispositivos e serviços. |
 
-Exemplo de pedido para o coordenador:
+O loop tem **3 rodadas por padrão**, inclusive ao usar um perfil especializado. Para escolher outro total, inclua `rodadas: 5` ou peça “faça 5 rodadas”. Na retomada, a contagem continua de onde parou.
 
-> Use `$selfstream-polimento` com os perfis de frontend e testes. Faça três rodadas na galeria e no editor. Pode delegar as duas superfícies em paralelo. Quero um conselho independente, um implementador para os achados e validação no app integrado, em web e Android.
+> Use `$selfstream-polimento` com os perfis de frontend e testes. Faça 5 rodadas na galeria e no editor. Pode delegar as duas superfícies em paralelo. Quero um conselho independente, um implementador para os achados e validação no app integrado, em web e Android.
 
 Os briefings e resultados podem seguir o [modelo de rodada](../.agents/skills/selfstream-polimento/references/registro-de-rodada.md). O ciclo foi extraído das revisões do Muro e do Sarau, da avaliação visual e de câmera do Vitrola e da auditoria de UX e integração do Portal.
 

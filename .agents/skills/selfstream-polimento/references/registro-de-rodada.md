@@ -6,6 +6,7 @@ Copie somente os campos úteis. Mantenha o registro na conversa ou no local de t
 
 ```text
 Objetivo original e decisões já tomadas:
+Rodada atual e total planejado:
 Papel nesta rodada: conselho | implementação | correção | validação
 Revisão, checkout e artefato de partida:
 Fluxos e critérios de aceite:
@@ -32,4 +33,4 @@ Priorize perda de dados, comportamento incorreto ou incompatibilidade que bloque
 
 ## Retomada
 
-Anote a última revisão integrada, rodadas fechadas, alterações ainda locais, dono de cada parte, validações concluídas e a próxima ação. Na retomada, confira o checkout e a fila de agentes antes de repetir correções, instalações ou testes. Se o artefato mudou, repita os cenários impactados.
+Anote a última revisão integrada, quantas rodadas já fecharam e quantas estão planejadas, alterações ainda locais, dono de cada parte, validações concluídas e a próxima ação. Na retomada, preserve a contagem e confira o checkout e a fila de agentes antes de repetir correções, instalações ou testes. Se o artefato mudou, repita os cenários impactados.

@@ -34,6 +34,7 @@ var AppIDs = []string{
 	"dita",
 	"engine-room",
 	"enxame",
+	"muro",
 	"folio",
 	"lobby",
 	"lume-books",
@@ -41,6 +42,7 @@ var AppIDs = []string{
 	"nota-bene",
 	"portal",
 	"revela-photos",
+	"sarau",
 	"vitrola",
 }
 
@@ -66,6 +68,7 @@ var DefaultSchemes = map[string]string{
 	"dita":          "dita://pair",
 	"engine-room":   "engine-room://pair",
 	"enxame":        "enxame://pair",
+	"muro":          "muro://pair",
 	"folio":         "folio://pair",
 	"lobby":         "lobby://pair",
 	"lume-books":    "lume-books://pair",
@@ -73,6 +76,7 @@ var DefaultSchemes = map[string]string{
 	"nota-bene":     "nota-bene://pair",
 	"portal":        "portal://pair",
 	"revela-photos": "revela-photos://pair",
+	"sarau":         "sarau://pair",
 	"vitrola":       "vitrola://pair",
 }
 

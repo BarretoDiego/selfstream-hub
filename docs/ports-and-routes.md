@@ -36,6 +36,12 @@ Todos os serviços do **SelfStream Hub** escutam **exclusivamente em `127.0.0.1`
 | `8550–8552` | **Almanaque** (`almanaque`) | `8550` | `4550` | Almanaque Hub (CalDAV / CardDAV + API + Web PWA + Pareamento) | Sim (agendas compartilhadas) |
 | | | `8551` | `4551` | Almanaque Recurrence / Notification Worker (lembretes, convites `.ics`, sync Nota Bene) | Não |
 | | | `8552` | `4552` | Almanaque Backup & Admin | Não |
+| `8560–8562` | **Sarau** (`sarau`) — servidor **Acervo** (ver `docs/creative/sarau.md` e `sound-library.md`) | `8560` | `4560` | Sarau Acervo Hub (catálogo de samples/kits/instrumentos, área do usuário com projetos, blobs, previews, favoritos, cache de análise do Vitrola, Pareamento) — consumido pelos modos DJ, Pads e Estúdio do Sarau | Opcional (packs com licença compartilhável) |
+| | | `8561` | `4561` | Sarau Acervo Worker (análise BPM/tom, conversão SFZ/SF2/DecentSampler, previews, jobs de stems) | Não |
+| | | `8562` | `4562` | Sarau Acervo Admin / Import | Não |
+| `8570–8572` | **Muro** (`muro`) | `8570` | `4570` | Muro Hub (sincronização de projetos `.muro`, biblioteca de pincéis/paletas/texturas, Web PWA, Pareamento) | Não |
+| | | `8571` | `4571` | Muro Worker (reservado: vetorização, estêncil, timelapse no servidor) | Não |
+| | | `8572` | `4572` | Muro Admin (reservado) | Não |
 | `8640–8649` | **Enxame** (`enxame`) | `8640` | `4640` | Enxame Server (controlador: fila, regras, API + SSE, Web PWA, Pareamento) | Não |
 | | | `8641` | `4641` | Enxame Node (agente de download por nó; só aceita o controlador pareado) | Não |
 | | | `8642–8649` | `4642–4649` | Reservadas | Não |
@@ -44,6 +50,6 @@ Todos os serviços do **SelfStream Hub** escutam **exclusivamente em `127.0.0.1`
 
 ## Regras para Novos Serviços
 
-1. Reserve uma faixa contígua de 3–5 portas no bloco **`8560+`** antes de implementar.
+1. Reserve uma faixa contígua de 3–5 portas no próximo bloco livre (**`8570+`**) antes de implementar.
 2. Separe sempre a **porta voltada a clientes/amigos** (`*0`) das **portas administrativas/workers** (`*1`, `*2`).
 3. Todo serviço deve expor `GET /healthz` (`{"ok":true}`) e `GET /.well-known/suite-service.json`.

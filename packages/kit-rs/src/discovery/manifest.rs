@@ -18,6 +18,7 @@ pub const SUITE_APP_IDS: &[&str] = &[
     "dita",
     "engine-room",
     "enxame",
+    "muro",
     "folio",
     "lobby",
     "lume-books",
@@ -25,6 +26,7 @@ pub const SUITE_APP_IDS: &[&str] = &[
     "nota-bene",
     "portal",
     "revela-photos",
+    "sarau",
     "vitrola",
 ];
 
@@ -64,6 +66,7 @@ pub fn resolve_suite_app_id(id: &str) -> Option<&'static str> {
         "dita" => Some("dita"),
         "engine-room" | "homelab" => Some("engine-room"),
         "enxame" => Some("enxame"),
+        "muro" => Some("muro"),
         "folio" | "hemeroteca" => Some("folio"),
         "lobby" | "nucleo" | "suite-hub" => Some("lobby"),
         "lume-books" | "biblioteca" => Some("lume-books"),
@@ -71,6 +74,7 @@ pub fn resolve_suite_app_id(id: &str) -> Option<&'static str> {
         "nota-bene" | "caderno" => Some("nota-bene"),
         "portal" => Some("portal"),
         "revela-photos" | "fototeca" => Some("revela-photos"),
+        "sarau" => Some("sarau"),
         "vitrola" | "discoteca" => Some("vitrola"),
         _ => None,
     }
@@ -87,6 +91,7 @@ pub fn default_scheme_for_app(app: &str) -> Option<&'static str> {
         "dita" => Some("dita://pair"),
         "engine-room" => Some("engine-room://pair"),
         "enxame" => Some("enxame://pair"),
+        "muro" => Some("muro://pair"),
         "folio" => Some("folio://pair"),
         "lobby" => Some("lobby://pair"),
         "lume-books" => Some("lume-books://pair"),
@@ -94,6 +99,7 @@ pub fn default_scheme_for_app(app: &str) -> Option<&'static str> {
         "nota-bene" => Some("nota-bene://pair"),
         "portal" => Some("portal://pair"),
         "revela-photos" => Some("revela-photos://pair"),
+        "sarau" => Some("sarau://pair"),
         "vitrola" => Some("vitrola://pair"),
         _ => None,
     }

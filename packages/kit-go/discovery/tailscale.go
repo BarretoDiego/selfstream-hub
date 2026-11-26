@@ -35,6 +35,8 @@ var CanonicalDiscoveryPorts = []CanonicalPort{
 	{App: "nota-bene", Port: 8530},
 	{App: "folio", Port: 8540},
 	{App: "almanaque", Port: 8550},
+	{App: "sarau", Port: 8560},
+	{App: "muro", Port: 8570},
 }
 
 // MeshNetworkMode identifies whether the active mesh is Tailscale Easy or Headscale Self-Hosted.

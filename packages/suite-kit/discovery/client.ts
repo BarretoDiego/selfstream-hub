@@ -29,6 +29,8 @@ export const CANONICAL_SUITE_DISCOVERY_PORTS: ReadonlyArray<{
   { app: "nota-bene", port: 8530 },
   { app: "folio", port: 8540 },
   { app: "almanaque", port: 8550 },
+  { app: "sarau", port: 8560 },
+  { app: "muro", port: 8570 },
 ];
 
 export type MeshNetworkMode = "tailscale" | "headscale" | "unknown";

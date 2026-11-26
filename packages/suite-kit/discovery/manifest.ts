@@ -20,6 +20,7 @@ export const SUITE_APP_IDS = [
   "dita",
   "engine-room",
   "enxame",
+  "muro",
   "folio",
   "lobby",
   "lume-books",
@@ -27,6 +28,7 @@ export const SUITE_APP_IDS = [
   "nota-bene",
   "portal",
   "revela-photos",
+  "sarau",
   "vitrola",
 ] as const;
 
@@ -123,6 +125,7 @@ const DEFAULT_SCHEMES: Record<SuiteAppId, string> = {
   dita: "dita://pair",
   "engine-room": "engine-room://pair",
   enxame: "enxame://pair",
+  muro: "muro://pair",
   folio: "folio://pair",
   lobby: "lobby://pair",
   "lume-books": "lume-books://pair",
@@ -130,6 +133,7 @@ const DEFAULT_SCHEMES: Record<SuiteAppId, string> = {
   "nota-bene": "nota-bene://pair",
   portal: "portal://pair",
   "revela-photos": "revela-photos://pair",
+  sarau: "sarau://pair",
   vitrola: "vitrola://pair",
 };
 

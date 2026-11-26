@@ -23,6 +23,8 @@ pub const CANONICAL_DISCOVERY_PORTS: &[CanonicalPort] = &[
     CanonicalPort { app: "nota-bene", port: 8530 },
     CanonicalPort { app: "folio", port: 8540 },
     CanonicalPort { app: "almanaque", port: 8550 },
+    CanonicalPort { app: "sarau", port: 8560 },
+    CanonicalPort { app: "muro", port: 8570 },
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

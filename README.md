@@ -29,6 +29,8 @@ Coleção integrada de **11 aplicativos gratuitos e open source** (além do **Po
 
 ## Ferramentas da Plataforma
 
+O [pack de skills de polimento](docs/skills-polimento.md) reúne os ciclos de implementação, conselho e validação usados na Suite.
+
 ```bash
 # Testar o @selfstream/kit (Pareamento, TLS, Discovery e vetor 625877)
 cd packages/suite-kit && npm test && npm run verify:vector && npm run typecheck

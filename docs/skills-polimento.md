@@ -6,7 +6,8 @@ Comece com `$selfstream-polimento` para coordenar o ciclo completo. Se o trabalh
 | --- | --- |
 | `selfstream-polimento` | Coordenar escopo, implementação, conselho, correções, retomada e validação integrada. |
 | `selfstream-conselho` | Revisar uma entrega como conselheiro em modo somente leitura. |
-| `selfstream-polimento-frontend` | Refinar UI, UX, acessibilidade e fluxos web, desktop e mobile. |
+| `selfstream-polimento-frontend` | Refinar UI, UX, acessibilidade e fluxos web, desktop e multiplataforma. |
+| `selfstream-polimento-mobile` | Polir a experiência em iOS e Android com padrões nativos, toque, acessibilidade e uso de hardware quando melhora o fluxo. |
 | `selfstream-polimento-modelos-3d` | Aprovar forma, materiais, rig e exportação de um asset individual. |
 | `selfstream-polimento-cenas-3d` | Aprovar câmera, luz, interação e desempenho do conjunto no produto. |
 | `selfstream-polimento-backend` | Revisar contratos, persistência, concorrência e recuperação de falhas. |

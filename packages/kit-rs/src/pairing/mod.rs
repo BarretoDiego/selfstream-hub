@@ -1,3 +1,5 @@
+#[cfg(feature = "client")]
+pub mod client;
 pub mod crypto;
 pub mod ratelimit;
 pub mod server;
@@ -24,4 +26,10 @@ pub use tls::{
     is_valid_fingerprint_hex, normalize_fingerprint, sort_routes_by_preference,
     validate_routes_tls_policy, verify_lan_certificate_fingerprint, RouteClassifyOptions,
     RouteKind, RouteTlsClassification, TlsPolicy,
+};
+
+#[cfg(feature = "client")]
+pub use client::{
+    ensure_crypto_provider, http_client_for_route, ClientError, PairVerification, PairingClient,
+    StartedClaim,
 };

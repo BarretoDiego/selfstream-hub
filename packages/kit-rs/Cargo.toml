@@ -9,6 +9,7 @@ description = "SelfStream Hub shared Pairing v2, Discovery, TLS route policy, an
 default = []
 tokio = ["dep:tokio"]
 axum = ["dep:axum", "dep:http", "dep:tokio"]
+client = ["dep:reqwest", "dep:rustls", "dep:thiserror"]
 
 [dependencies]
 hmac = "0.12"
@@ -22,8 +23,14 @@ url = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "process", "time"], optional = true }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "matched-path", "query", "tokio"], optional = true }
 http = { version = "1", optional = true }
+reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "rustls-no-provider"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+thiserror = { version = "2", optional = true }
 
 [dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rcgen = "0.14"
 tower = { version = "0.5", features = ["util"] }
 
 [[example]]

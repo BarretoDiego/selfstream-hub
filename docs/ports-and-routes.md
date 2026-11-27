@@ -48,6 +48,15 @@ Todos os serviços do **SelfStream Hub** escutam **exclusivamente em `127.0.0.1`
 
 > **Engine Room** (`engine-room`, pasta `apps/homelab`) opera como painel/agente de infraestrutura sem porta pública de cliente para amigos. O antigo **Network Console** foi descontinuado.
 
+## Loopback dos apps desktop (só na máquina do cliente)
+
+O shell desktop ([desktop-shell.md](desktop-shell.md)) serve a UI e o proxy autenticado em `127.0.0.1:<40000 + porta Tailnet do app>`. A porta fixa mantém a origem da webview estável. Faixa reservada: **`48460–48649`**. Nada nessa faixa é exposto pelo `tailscale serve`.
+
+| App | Porta loopback |
+|---|---:|
+| Nota Bene | `48530` |
+| Revela Photos | `48480` |
+
 ## Regras para Novos Serviços
 
 1. Reserve uma faixa contígua de 3–5 portas no próximo bloco livre (**`8570+`**) antes de implementar.

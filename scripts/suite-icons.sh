@@ -6,6 +6,7 @@
 #   scripts/suite-icons.sh icns    <slug> <saida.icns> # macOS (gabarito 824 px com cantos arredondados)
 #   scripts/suite-icons.sh rounded <slug> <saida.png> [tamanho]  # launcher de desktop (Linux)
 #   scripts/suite-icons.sh appicon <slug> <dir>        # macOS 26+: Assets.car + AppIcon.icns (Icon Composer)
+#   scripts/suite-icons.sh desktop <slug> <dir>        # conjunto do shell desktop (Tauri): appicon + PNG + .ico
 #
 # `appicon` é o formato que o macOS 26+ mostra sem a moldura de ícone legado. Copie os dois
 # arquivos para Contents/Resources e defina CFBundleIconName=AppIcon e CFBundleIconFile=AppIcon.
@@ -34,7 +35,7 @@ rounded_1024() {
 }
 
 cmd="${1:-}"; slug="${2:-}"; out="${3:-}"
-[[ -n "$cmd" && -n "$slug" && -n "$out" ]] || { sed -n '2,9p' "$0" >&2; exit 2; }
+[[ -n "$cmd" && -n "$slug" && -n "$out" ]] || { sed -n '2,10p' "$0" >&2; exit 2; }
 src="$(master "$slug")"
 
 case "$cmd" in
@@ -82,6 +83,19 @@ JSON
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     rounded_1024 "$src" "$tmp/base.png"
     magick "$tmp/base.png" -resize "${size}x${size}" "$out"
+    ;;
+  desktop)
+    # Linux/Windows usam o gabarito arredondado; o macOS usa o Assets.car do Icon Composer
+    # (gerado só no Mac, por isso os arquivos ficam versionados no repositório do app).
+    mkdir -p "$out"
+    "$0" appicon "$slug" "$out"
+    tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+    rounded_1024 "$src" "$tmp/base.png"
+    magick "$tmp/base.png" -resize 32x32 "$out/32x32.png"
+    magick "$tmp/base.png" -resize 128x128 "$out/128x128.png"
+    magick "$tmp/base.png" -resize 256x256 "$out/128x128@2x.png"
+    magick "$tmp/base.png" -resize 512x512 "$out/icon.png"
+    magick "$tmp/base.png" -define icon:auto-resize=256,128,64,48,32,16 "$out/icon.ico"
     ;;
   *) echo "comando desconhecido: $cmd" >&2; exit 2 ;;
 esac

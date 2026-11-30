@@ -9,6 +9,7 @@ dist/
 build/
 tmp/
 docs/private/
+/graphify-out/
 
 # Apps inside apps/ are independent Git repositories or symlinks to existing repos.
 apps/*

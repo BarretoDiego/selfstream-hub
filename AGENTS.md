@@ -61,4 +61,7 @@ Este workspace agrupa todos os apps proprietários e open source do **SelfStream
 - [Migração Segura do Vitrola](docs/discoteca-migration.md)
 - [Integração com `dev-sync` (Mac ⇄ Homelab)](docs/dev-sync-integration.md)
 - [Kit compartilhado (`@selfstream/kit`)](packages/suite-kit/)
+- [Grafo de código da Suite com Graphify](docs/graphify.md)
 - [Script de Auditoria Contínua (`node scripts/suite-audit.mjs`)](scripts/suite-audit.mjs)
+
+Para investigar arquitetura e dependências, consulte o grafo local quando disponível com `node scripts/suite-graphify.mjs query "<símbolo ou tema>"`. Confira os caminhos e as linhas retornadas no código. Use `node scripts/suite-graphify.mjs build` na raiz para gerar o índice ou atualizar os resultados após mudanças relevantes.

@@ -8,6 +8,7 @@ Execute os comandos abaixo na raiz da Suite com Git, Node.js e `uvx` disponívei
 
 ```sh
 node scripts/suite-graphify.mjs build
+node scripts/suite-graphify.mjs view
 node scripts/suite-graphify.mjs query "service manifest" --seed packages/kit-go/discovery/manifest.go --budget 500
 node scripts/suite-graphify.mjs explain "packages/kit-go/discovery/manifest.go::ValidateServiceManifestJSON()"
 ```
@@ -18,7 +19,9 @@ O `build` refaz o índice a partir dos checkouts atuais. Repita após mudanças 
 
 - `graph.json` é a base usada pelas consultas.
 - `GRAPH_REPORT.md` lista comunidades, símbolos centrais e conexões.
-- `graph.html` permite explorar o grafo por comunidades. A visualização carrega a biblioteca vis-network de um CDN.
+- `graph.html` nomeia as comunidades pelo símbolo central calculado pelo Graphify. Quando o símbolo possui uma origem, o rótulo inclui o app ou pacote. Clique em um agrupamento para ver até 12 símbolos com arquivo e linha. Em grafos acima do limite do exportador, cada círculo representa uma comunidade. A visualização carrega a biblioteca vis-network de um CDN.
+
+Use `view` para recriar o relatório e a visualização a partir do índice existente, sem reler as fontes. Os rótulos descrevem o agrupamento calculado a partir da estrutura do código. O build padrão não faz extração semântica de documentos e mídia.
 
 Para atualizar este grafo, use o comando `build` da Suite. O `graphify update .` sugerido pelo relatório padrão lê os ignores do repositório da raiz, que excluem os checkouts em `apps/`.
 

@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { addCommunityDetails, labelCommunities } from "./suite-graphify-view.mjs";
 
 const root = realpathSync(fileURLToPath(new URL("..", import.meta.url)));
 const output = path.join(root, "graphify-out");
@@ -65,7 +66,7 @@ function runGraphify(args, cwd = root) {
   return result.status;
 }
 
-function build() {
+function withStagedOutput(action) {
   mkdirSync(output, { recursive: true, mode: 0o700 });
   const lock = path.join(output, ".build-lock");
   try {
@@ -77,6 +78,35 @@ function build() {
   let buildDir;
   try {
     buildDir = mkdtempSync(path.join(output, ".suite-"));
+    const result = path.join(buildDir, "graphify-out");
+    mkdirSync(result);
+    return action(buildDir, result);
+  } finally {
+    if (buildDir) rmSync(buildDir, { recursive: true, force: true });
+    rmSync(lock, { recursive: true, force: true });
+  }
+}
+
+function publishGraph(buildDir, result) {
+  const reportStatus = runGraphify([
+    "cluster-only", root, "--graph", path.join(result, "graph.json"), "--no-viz",
+  ], buildDir);
+  if (reportStatus !== 0) return reportStatus;
+
+  const communities = labelCommunities(result);
+  const exportStatus = runGraphify(["export", "html"], buildDir);
+  if (exportStatus !== 0) return exportStatus;
+  addCommunityDetails(path.join(result, "graph.html"), communities);
+
+  for (const file of [".graphify_root", "GRAPH_REPORT.md", "graph.html", "graph.json"]) {
+    renameSync(path.join(result, file), path.join(output, file));
+  }
+  console.log(`Grafo da Suite disponível em ${output}`);
+  return 0;
+}
+
+function build() {
+  return withStagedOutput((buildDir, result) => {
     const source = path.join(buildDir, "source");
     copySources(root, source);
     for (const name of readdirSync(appRoot).sort()) {
@@ -92,35 +122,34 @@ function build() {
     ], buildDir);
     if (status !== 0) return status;
 
-    const result = path.join(buildDir, "graphify-out");
     writeFileSync(path.join(result, ".graphify_root"), root);
-    const reportStatus = runGraphify([
-      "cluster-only", root, "--graph", path.join(result, "graph.json"), "--no-label", "--no-viz",
-    ], buildDir);
-    if (reportStatus !== 0) return reportStatus;
-    const exportStatus = runGraphify(["export", "html"], buildDir);
-    if (exportStatus !== 0) return exportStatus;
+    return publishGraph(buildDir, result);
+  });
+}
 
-    for (const file of [".graphify_root", "GRAPH_REPORT.md", "graph.html", "graph.json"]) {
-      renameSync(path.join(result, file), path.join(output, file));
-    }
-    console.log(`Grafo da Suite disponível em ${output}`);
-    return 0;
-  } finally {
-    if (buildDir) rmSync(buildDir, { recursive: true, force: true });
-    rmSync(lock, { recursive: true, force: true });
+function requireGraph() {
+  const graph = path.join(output, "graph.json");
+  if (!existsSync(graph)) {
+    throw new Error("Grafo local ausente. Execute node scripts/suite-graphify.mjs build.");
   }
+  return graph;
 }
 
 function main([command, ...args]) {
   if (command === "build" && args.length === 0) return build();
+  if (command === "view" && args.length === 0) {
+    const graph = requireGraph();
+    return withStagedOutput((buildDir, result) => {
+      copyFileSync(graph, path.join(result, "graph.json"));
+      writeFileSync(path.join(result, ".graphify_root"), root);
+      return publishGraph(buildDir, result);
+    });
+  }
   if (queryCommands.has(command)) {
-    if (!existsSync(path.join(output, "graph.json"))) {
-      throw new Error("Grafo local ausente. Execute node scripts/suite-graphify.mjs build.");
-    }
+    requireGraph();
     return runGraphify([command, ...args]);
   }
-  console.log("Uso: node scripts/suite-graphify.mjs <build|query|path|explain|affected|cycles|god-nodes> [argumentos]");
+  console.log("Uso: node scripts/suite-graphify.mjs <build|view|query|path|explain|affected|cycles|god-nodes> [argumentos]");
   return !command || command === "--help" ? 0 : 2;
 }
 

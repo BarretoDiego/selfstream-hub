@@ -8,6 +8,7 @@ import {
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { addCommunityDetails, labelCommunities } from "./suite-graphify-view.mjs";
+import { focusOnProject } from "./suite-graphify-scope.mjs";
 
 const root = realpathSync(fileURLToPath(new URL("..", import.meta.url)));
 const output = path.join(root, "graphify-out");
@@ -20,22 +21,23 @@ const sourceExtensions = new Set([
 ]);
 const excludedDirs = new Set([
   "backups", "build", "coverage", "dist", "node_modules", "Pods", "private",
-  "target", "tmp", "vendor",
+  "target", "third-party", "third_party", "tmp", "vendor", "vendors",
 ]);
 const resolverFiles = /^(Cargo\.toml|go\.(mod|work)|package\.json|[jt]sconfig(?:\.[\w.-]+)?\.json)$/;
 const queryCommands = new Set(["query", "path", "explain", "affected", "cycles", "god-nodes"]);
 
-function copySources(repository, destination) {
+function collectSources(repository, prefix = "") {
   const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
     cwd: repository,
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
   });
 
+  const sources = new Map();
   for (const file of new Set(files.split("\0"))) {
     const parts = file.split("/");
     const name = parts.pop();
-    if (!name || name.startsWith(".") || parts[0] === "data") continue;
+    if (!name || name.startsWith(".") || name.endsWith(".min.js") || parts[0] === "data") continue;
     if (parts.some((part) => part.startsWith(".") || excludedDirs.has(part))) continue;
     if (!sourceExtensions.has(path.extname(name).toLowerCase()) && !resolverFiles.test(name)) continue;
 
@@ -43,10 +45,22 @@ function copySources(repository, destination) {
     if (!lstatSync(source, { throwIfNoEntry: false })?.isFile()) continue;
     // Git can still list a path whose parent directory was replaced with a symlink.
     if (realpathSync(source).normalize("NFC") !== source.normalize("NFC")) continue;
-    const target = path.join(destination, file);
-    mkdirSync(path.dirname(target), { recursive: true });
-    copyFileSync(source, target);
+    sources.set(path.posix.join(prefix, file), source);
   }
+  return sources;
+}
+
+function suiteSources() {
+  const sources = collectSources(root);
+  for (const name of readdirSync(appRoot).sort()) {
+    if (name.startsWith(".") || name === "network-console") continue;
+    const app = path.join(appRoot, name);
+    if (!existsSync(path.join(app, ".git"))) continue;
+    for (const [file, source] of collectSources(realpathSync(app), `apps/${name}`)) {
+      sources.set(file, source);
+    }
+  }
+  return sources;
 }
 
 function runGraphify(args, cwd = root) {
@@ -87,9 +101,12 @@ function withStagedOutput(action) {
   }
 }
 
-function publishGraph(buildDir, result) {
+function publishGraph(buildDir, result, sources) {
+  const graphPath = path.join(result, "graph.json");
+  const removed = focusOnProject(graphPath, sources);
+  console.log(`Recorte da Suite: ${removed.nodes} nós e ${removed.edges} relações fora do escopo removidos.`);
   const reportStatus = runGraphify([
-    "cluster-only", root, "--graph", path.join(result, "graph.json"), "--no-viz",
+    "cluster-only", root, "--graph", graphPath, "--no-viz",
   ], buildDir);
   if (reportStatus !== 0) return reportStatus;
 
@@ -108,12 +125,12 @@ function publishGraph(buildDir, result) {
 function build() {
   return withStagedOutput((buildDir, result) => {
     const source = path.join(buildDir, "source");
-    copySources(root, source);
-    for (const name of readdirSync(appRoot).sort()) {
-      if (name.startsWith(".") || name === "network-console") continue;
-      const app = path.join(appRoot, name);
-      if (!existsSync(path.join(app, ".git"))) continue;
-      copySources(realpathSync(app), path.join(source, "apps", name));
+    const stagedSources = new Map();
+    for (const [file, original] of suiteSources()) {
+      const target = path.join(source, file);
+      mkdirSync(path.dirname(target), { recursive: true });
+      copyFileSync(original, target);
+      stagedSources.set(file, target);
     }
 
     const status = runGraphify([
@@ -123,7 +140,7 @@ function build() {
     if (status !== 0) return status;
 
     writeFileSync(path.join(result, ".graphify_root"), root);
-    return publishGraph(buildDir, result);
+    return publishGraph(buildDir, result, stagedSources);
   });
 }
 
@@ -142,7 +159,7 @@ function main([command, ...args]) {
     return withStagedOutput((buildDir, result) => {
       copyFileSync(graph, path.join(result, "graph.json"));
       writeFileSync(path.join(result, ".graphify_root"), root);
-      return publishGraph(buildDir, result);
+      return publishGraph(buildDir, result, suiteSources());
     });
   }
   if (queryCommands.has(command)) {

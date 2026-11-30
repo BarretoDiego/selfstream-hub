@@ -67,7 +67,7 @@ export function addCommunityDetails(htmlPath, communities) {
     const members = JSON.parse(document.getElementById('suite-community-members').textContent);
     const note = document.createElement('p');
     note.className = 'suite-index-note';
-    note.textContent = 'Índice estático de código e configurações. Documentos e mídia ficam fora do corpus.';
+    note.textContent = 'Índice estático de código e configurações da Suite. Os símbolos apontam para arquivos do projeto.';
     document.getElementById('info-panel').before(note);
 
     const showGraphifyInfo = showInfo;

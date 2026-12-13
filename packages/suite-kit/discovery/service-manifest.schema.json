@@ -25,6 +25,7 @@
       "type": "string",
       "enum": [
         "almanaque",
+        "altspace",
         "bau-drive",
         "dita",
         "engine-room",

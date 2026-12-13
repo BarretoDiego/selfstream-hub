@@ -30,6 +30,7 @@ const (
 // AppIDs lists all canonical SelfStream Hub application IDs.
 var AppIDs = []string{
 	"almanaque",
+	"altspace",
 	"bau-drive",
 	"dita",
 	"engine-room",
@@ -65,6 +66,7 @@ var LegacyAppAliases = map[string]string{
 // DefaultSchemes maps each canonical SelfStream Hub app ID to its default Pairing v2 URI scheme.
 var DefaultSchemes = map[string]string{
 	"almanaque":     "almanaque://pair",
+	"altspace":      "altspace://pair",
 	"bau-drive":     "bau-drive://pair",
 	"dita":          "dita://pair",
 	"engine-room":   "engine-room://pair",

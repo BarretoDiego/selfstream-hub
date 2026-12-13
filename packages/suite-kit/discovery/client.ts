@@ -32,6 +32,7 @@ export const CANONICAL_SUITE_DISCOVERY_PORTS: ReadonlyArray<{
   { app: "sarau", port: 8560 },
   { app: "muro", port: 8570 },
   { app: "esteira", port: 8580 },
+  { app: "altspace", port: 8590 },
 ];
 
 export type MeshNetworkMode = "tailscale" | "headscale" | "unknown";

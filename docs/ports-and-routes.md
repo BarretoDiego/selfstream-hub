@@ -45,6 +45,9 @@ Todos os serviços do **SelfStream Hub** escutam **exclusivamente em `127.0.0.1`
 | `8580–8582` | **Esteira** (`esteira`) | `8580` | `4580` | Esteira Hub (git push HTTPS, API de runs/atestados, logs, Pareamento) | Não |
 | | | `8581` | `4581` | Esteira Runner (reservado) | Não |
 | | | `8582` | `4582` | Esteira Admin (reservado; admin real é socket unix local) | Não |
+| `8590–8592` | **AltSpace** (`altspace`) | `8590` | `4590` | AltSpace Companion Hub (API + SSE + Web PWA + Pareamento v2 + SSO Lobby: foco de janelas, layouts por desktop, gestos sincronizados e apps remotos no Mac) | Não |
+| | | `8591` | `4591` | Reservada | Não |
+| | | `8592` | `4592` | Reservada | Não |
 | `8640–8649` | **Enxame** (`enxame`) | `8640` | `4640` | Enxame Server (controlador: fila, regras, API + SSE, Web PWA, Pareamento) | Não |
 | | | `8641` | `4641` | Enxame Node (agente de download por nó; só aceita o controlador pareado) | Não |
 | | | `8642–8649` | `4642–4649` | Reservadas | Não |

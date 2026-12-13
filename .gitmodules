@@ -1,0 +1,68 @@
+[submodule "apps/almanaque"]
+	path = apps/almanaque
+	url = https://github.com/BarretoDiego/almanaque.git
+	branch = main
+[submodule "apps/altspace"]
+	path = apps/altspace
+	url = https://github.com/BarretoDiego/altspace.git
+	branch = main
+[submodule "apps/bau-drive"]
+	path = apps/bau-drive
+	url = https://github.com/BarretoDiego/bau-drive.git
+	branch = main
+[submodule "apps/dita"]
+	path = apps/dita
+	url = https://github.com/BarretoDiego/dita.git
+	branch = main
+[submodule "apps/engine-room"]
+	path = apps/engine-room
+	url = https://github.com/BarretoDiego/engine-room.git
+	branch = main
+[submodule "apps/enxame"]
+	path = apps/enxame
+	url = https://github.com/BarretoDiego/enxame.git
+	branch = main
+[submodule "apps/esteira"]
+	path = apps/esteira
+	url = https://github.com/BarretoDiego/esteira.git
+	branch = main
+[submodule "apps/folio"]
+	path = apps/folio
+	url = https://github.com/BarretoDiego/folio.git
+	branch = main
+[submodule "apps/lobby"]
+	path = apps/lobby
+	url = https://github.com/BarretoDiego/lobby.git
+	branch = main
+[submodule "apps/lume-books"]
+	path = apps/lume-books
+	url = https://github.com/BarretoDiego/lume-books.git
+	branch = main
+[submodule "apps/matine"]
+	path = apps/matine
+	url = https://github.com/BarretoDiego/matine.git
+	branch = main
+[submodule "apps/muro"]
+	path = apps/muro
+	url = https://github.com/BarretoDiego/muro.git
+	branch = main
+[submodule "apps/nota-bene"]
+	path = apps/nota-bene
+	url = https://github.com/BarretoDiego/nota-bene.git
+	branch = main
+[submodule "apps/portal"]
+	path = apps/portal
+	url = https://github.com/BarretoDiego/selfstream-portal.git
+	branch = main
+[submodule "apps/revela-photos"]
+	path = apps/revela-photos
+	url = https://github.com/BarretoDiego/revela-photos.git
+	branch = main
+[submodule "apps/sarau"]
+	path = apps/sarau
+	url = https://github.com/BarretoDiego/sarau.git
+	branch = main
+[submodule "apps/vitrola"]
+	path = apps/vitrola
+	url = https://github.com/BarretoDiego/vitrola.git
+	branch = main

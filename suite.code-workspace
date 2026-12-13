@@ -65,6 +65,10 @@
       "path": "apps/esteira"
     },
     {
+      "name": "AltSpace",
+      "path": "apps/altspace"
+    },
+    {
       "name": "Portal (Site & Docs)",
       "path": "apps/portal"
     }

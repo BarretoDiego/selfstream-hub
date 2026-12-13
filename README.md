@@ -4,16 +4,16 @@
 
 # SelfStream Hub
 
-**Sua nuvem privada, gratuita e open source — 15 aplicativos integrados + Portal sobre Tailscale ou Headscale.**
+**Sua nuvem privada, gratuita e open source — 16 aplicativos integrados + Portal sobre Tailscale ou Headscale.**
 
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
-[![Apps: 15 + Portal](https://img.shields.io/badge/apps-15%20%2B%20Portal-0f766e)](#aplicativos-e-submódulos)
+[![Apps: 16 + Portal](https://img.shields.io/badge/apps-16%20%2B%20Portal-0f766e)](#aplicativos-e-submódulos)
 [![Mesh: Tailscale & Headscale](https://img.shields.io/badge/mesh-Tailscale%20%7C%20Headscale-6366f1)](docs/networking-tailscale-headscale.md)
 [![Platforms: macOS · Windows · Linux · Mobile](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Mobile-111827)](#downloads-e-instalação)
 
 </div>
 
-O **SelfStream Hub** é uma suíte completa de **15 aplicativos open source** (além do **[Portal](https://github.com/BarretoDiego/selfstream-portal)** institucional e de documentação) desenhados para rodar no seu próprio computador ou homelab, sem expor portas na internet pública, sem assinaturas e sem telemetria.
+O **SelfStream Hub** é uma suíte completa de **16 aplicativos open source** (além do **[Portal](https://github.com/BarretoDiego/selfstream-portal)** institucional e de documentação) desenhados para rodar no seu próprio computador ou homelab, sem expor portas na internet pública, sem assinaturas e sem telemetria.
 
 Este repositório (`BarretoDiego/selfstream-hub`) funciona como o **repositório guarda-chuva (superproject)** da suíte: ele contém a arquitetura compartilhada, os kits comuns (`packages/suite-kit`, `packages/kit-go`, `packages/kit-rs`, `packages/desktop-shell`), scripts de auditoria e vincula cada aplicativo como um **Git submodule** independente em `apps/<slug>`.
 
@@ -67,6 +67,7 @@ Cada app vive no seu próprio repositório no GitHub e é montado automaticament
 | **Nota Bene** | `apps/nota-bene` | [BarretoDiego/nota-bene](https://github.com/BarretoDiego/nota-bene) | `8530–8532` | Notas, tarefas e segundo cérebro local-first em Markdown + SQLite FTS5, captura por voz e Q&A local com Ollama |
 | **Almanaque** | `apps/almanaque` | [BarretoDiego/almanaque](https://github.com/BarretoDiego/almanaque) | `8550–8552` | Calendário e contatos privados compatíveis nativamente com CalDAV/CardDAV (iOS, macOS, Android/DAVx⁵) |
 | **Dita Keyboard** | `apps/dita` | [BarretoDiego/dita](https://github.com/BarretoDiego/dita) | `8460` | Teclado Android com ditado por voz, reescrita com IA, figurinhas e área de transferência sincronizada pela rede |
+| **AltSpace** | `apps/altspace` | [BarretoDiego/altspace](https://github.com/BarretoDiego/altspace) | `8590–8592` | Complemento nativo macOS (Swift): Spaces, seletor de janelas (⌥Tab/⌘Tab), Exposé, Snap, Launchpad e MCP local |
 
 ### Criação (Música & Arte)
 

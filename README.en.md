@@ -4,16 +4,16 @@
 
 # SelfStream Hub
 
-**Your private, free, open-source cloud — 15 integrated apps + Portal running over Tailscale or Headscale.**
+**Your private, free, open-source cloud — 16 integrated apps + Portal running over Tailscale or Headscale.**
 
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
-[![Apps: 15 + Portal](https://img.shields.io/badge/apps-15%20%2B%20Portal-0f766e)](#apps-and-submodules)
+[![Apps: 16 + Portal](https://img.shields.io/badge/apps-16%20%2B%20Portal-0f766e)](#apps-and-submodules)
 [![Mesh: Tailscale & Headscale](https://img.shields.io/badge/mesh-Tailscale%20%7C%20Headscale-6366f1)](docs/networking-tailscale-headscale.md)
 [![Platforms: macOS · Windows · Linux · Mobile](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Mobile-111827)](#downloads--quick-start)
 
 </div>
 
-**SelfStream Hub** is a complete self-hosted suite of **15 free, open-source apps** (plus the **[selfsuite.diegobarreto.dev](https://selfsuite.diegobarreto.dev)** website and docs in [BarretoDiego/selfstream-portal](https://github.com/BarretoDiego/selfstream-portal)) built to run on your own computer or homelab — zero router port-forwarding, zero subscriptions, zero telemetry.
+**SelfStream Hub** is a complete self-hosted suite of **16 free, open-source apps** (plus the **[selfsuite.diegobarreto.dev](https://selfsuite.diegobarreto.dev)** website and docs in [BarretoDiego/selfstream-portal](https://github.com/BarretoDiego/selfstream-portal)) built to run on your own computer or homelab — zero router port-forwarding, zero subscriptions, zero telemetry.
 
 This repository (`BarretoDiego/selfstream-hub`) is the **umbrella superproject**: it houses the shared specifications, common kits (`packages/suite-kit`, `packages/kit-go`, `packages/kit-rs`, `packages/desktop-shell`), compliance scripts, and links each app as an independent **Git submodule** under `apps/<slug>`.
 
@@ -45,6 +45,7 @@ This repository (`BarretoDiego/selfstream-hub`) is the **umbrella superproject**
 | **Productivity** | **Nota Bene** | `apps/nota-bene` | [BarretoDiego/nota-bene](https://github.com/BarretoDiego/nota-bene) | `8530–8532` |
 | **Productivity** | **Almanaque** | `apps/almanaque` | [BarretoDiego/almanaque](https://github.com/BarretoDiego/almanaque) | `8550–8552` |
 | **Productivity** | **Dita Keyboard** | `apps/dita` | [BarretoDiego/dita](https://github.com/BarretoDiego/dita) | `8460` |
+| **Productivity** | **AltSpace** | `apps/altspace` | [BarretoDiego/altspace](https://github.com/BarretoDiego/altspace) | `8590–8592` |
 | **Creative** | **Sarau** | `apps/sarau` | [BarretoDiego/sarau](https://github.com/BarretoDiego/sarau) | `8560–8562` |
 | **Creative** | **Muro** | `apps/muro` | [BarretoDiego/muro](https://github.com/BarretoDiego/muro) | `8570–8572` |
 | **Website & Docs** | **Portal** | `apps/portal` | [BarretoDiego/selfstream-portal](https://github.com/BarretoDiego/selfstream-portal) | Static site |

@@ -16,6 +16,7 @@ export type SuiteIdentifier = typeof SUITE_CANONICAL_NAME | (typeof LEGACY_SUITE
 
 export const SUITE_APP_IDS = [
   "almanaque",
+  "altspace",
   "bau-drive",
   "dita",
   "engine-room",
@@ -122,6 +123,7 @@ const FORBIDDEN_SECRET_VALUE_RE = /\b(tskey-[a-z0-9-]+|ghp_[a-zA-Z0-9]{20,}|sk-[
 
 const DEFAULT_SCHEMES: Record<SuiteAppId, string> = {
   almanaque: "almanaque://pair",
+  altspace: "altspace://pair",
   "bau-drive": "bau-drive://pair",
   dita: "dita://pair",
   "engine-room": "engine-room://pair",

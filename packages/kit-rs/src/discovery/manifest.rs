@@ -14,6 +14,7 @@ pub const DEFAULT_LICENSE: &str = "AGPL-3.0-or-later";
 
 pub const SUITE_APP_IDS: &[&str] = &[
     "almanaque",
+    "altspace",
     "bau-drive",
     "dita",
     "engine-room",
@@ -63,6 +64,7 @@ const FORBIDDEN_SECRET_KEY_TOKENS: &[&str] = &[
 pub fn resolve_suite_app_id(id: &str) -> Option<&'static str> {
     match id {
         "almanaque" | "agenda" => Some("almanaque"),
+        "altspace" => Some("altspace"),
         "bau-drive" | "arquivoteca" => Some("bau-drive"),
         "dita" => Some("dita"),
         "engine-room" | "homelab" => Some("engine-room"),
@@ -89,6 +91,7 @@ pub fn is_known_app_id(app: &str) -> bool {
 pub fn default_scheme_for_app(app: &str) -> Option<&'static str> {
     match resolve_suite_app_id(app)? {
         "almanaque" => Some("almanaque://pair"),
+        "altspace" => Some("altspace://pair"),
         "bau-drive" => Some("bau-drive://pair"),
         "dita" => Some("dita://pair"),
         "engine-room" => Some("engine-room://pair"),

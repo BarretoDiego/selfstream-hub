@@ -48,7 +48,7 @@ case "$os" in
 esac
 
 # Dependências da UI (npm workspaces na raiz do app).
-[[ -d "$app_root/node_modules" ]] || (cd "$app_root" && npm ci --no-audit --no-fund)
+if [[ -f "$app_root/package.json" && ! -d "$app_root/node_modules" ]]; then (cd "$app_root" && npm ci --no-audit --no-fund); fi
 
 # Chave do updater: única da Suite, fora do repositório.
 key_file="${SELFSTREAM_UPDATER_KEY:-$HOME/.config/selfstream/desktop/updater.key}"

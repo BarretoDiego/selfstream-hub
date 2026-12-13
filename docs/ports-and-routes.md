@@ -42,11 +42,14 @@ Todos os serviços do **SelfStream Hub** escutam **exclusivamente em `127.0.0.1`
 | `8570–8572` | **Muro** (`muro`) | `8570` | `4570` | Muro Hub (sincronização de projetos `.muro`, biblioteca de pincéis/paletas/texturas, Web PWA, Pareamento) | Não |
 | | | `8571` | `4571` | Muro Worker (reservado: vetorização, estêncil, timelapse no servidor) | Não |
 | | | `8572` | `4572` | Muro Admin (reservado) | Não |
+| `8580–8582` | **Esteira** (`esteira`) | `8580` | `4580` | Esteira Hub (git push HTTPS, API de runs/atestados, logs, Pareamento) | Não |
+| | | `8581` | `4581` | Esteira Runner (reservado) | Não |
+| | | `8582` | `4582` | Esteira Admin (reservado; admin real é socket unix local) | Não |
 | `8640–8649` | **Enxame** (`enxame`) | `8640` | `4640` | Enxame Server (controlador: fila, regras, API + SSE, Web PWA, Pareamento) | Não |
 | | | `8641` | `4641` | Enxame Node (agente de download por nó; só aceita o controlador pareado) | Não |
 | | | `8642–8649` | `4642–4649` | Reservadas | Não |
 
-> **Engine Room** (`engine-room`, pasta `apps/homelab`) opera como painel/agente de infraestrutura sem porta pública de cliente para amigos. O antigo **Network Console** foi descontinuado.
+> **Engine Room** (`engine-room`, pasta `apps/engine-room`) opera como painel/agente de infraestrutura sem porta pública de cliente para amigos. O antigo **Network Console** foi descontinuado.
 
 ## Loopback dos apps desktop (só na máquina do cliente)
 
@@ -56,9 +59,10 @@ O shell desktop ([desktop-shell.md](desktop-shell.md)) serve a UI e o proxy aute
 |---|---:|
 | Nota Bene | `48530` |
 | Revela Photos | `48480` |
+| Esteira | `48580` |
 
 ## Regras para Novos Serviços
 
-1. Reserve uma faixa contígua de 3–5 portas no próximo bloco livre (**`8570+`**) antes de implementar.
+1. Reserve uma faixa contígua de 3–5 portas no próximo bloco livre (**`8590+`**) antes de implementar.
 2. Separe sempre a **porta voltada a clientes/amigos** (`*0`) das **portas administrativas/workers** (`*1`, `*2`).
 3. Todo serviço deve expor `GET /healthz` (`{"ok":true}`) e `GET /.well-known/suite-service.json`.

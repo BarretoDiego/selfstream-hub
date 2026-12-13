@@ -1,6 +1,8 @@
 ---
 name: selfstream-polimento-animacoes
 description: Conduz o loop de polimento de animações e transições 2D ou 3D. Use para melhorar timing, continuidade de movimento, interação e desempenho no produto.
+metadata:
+  opencode/autoinvoke: false
 ---
 
 # Polimento de animações da Suite

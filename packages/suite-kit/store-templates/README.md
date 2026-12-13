@@ -14,7 +14,7 @@ Templates padronizados para publicar qualquer aplicativo da suite na **Apple App
 
 ## Pré-requisitos obrigatórios antes de qualquer submissão
 
-1. `APP_FLAVOR=public` — zero referências a tailnets pessoais (`*.sua-tailnet.ts.net`), IPs domésticos ou contas privadas.
+1. `APP_FLAVOR=public` — zero referências a tailnets pessoais (`*.tail12345.ts.net`), IPs domésticos ou contas privadas.
 2. Tela **Sobre & Licenças** exibindo: GNU AGPL-3.0-or-later, atribuição a **Diego Barreto**, link do repositório no GitHub e `THIRD-PARTY-NOTICES.md`.
 3. Política de Privacidade pública baseada em `../legal/PRIVACY_POLICY_TEMPLATE.md`.
 4. **Modo Demonstração** acessível sem servidor para revisores das lojas.

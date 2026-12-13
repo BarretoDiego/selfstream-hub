@@ -346,13 +346,13 @@ test("scripts/suite-audit.mjs detects personal/literal *.ts.net leaks, lists mis
   const auditMod = await import(path.join(SUITE_ROOT, "scripts", "suite-audit.mjs"));
 
   // Unit checks for personal tailnet detector
-  assert.ok(auditMod.findPersonalTailnetMatches("https://homelab.sua-tailnet.ts.net:8480").length > 0);
+  assert.ok(auditMod.findPersonalTailnetMatches("https://homelab.tail12345.ts.net:8480").length > 0);
   assert.ok(auditMod.findPersonalTailnetMatches("const host = 'box.tail9f8b2c.ts.net';").length > 0);
-  assert.ok(auditMod.findPersonalTailnetMatches("const id = 'sua-tailnet';").length > 0);
+  assert.ok(auditMod.findPersonalTailnetMatches("const id = 'tail12345';").length > 0);
   assert.equal(auditMod.findPersonalTailnetMatches("https://homelab.example.ts.net:8480").length, 0);
   assert.equal(auditMod.findPersonalTailnetMatches("https://homelab.sua-tailnet.ts.net").length, 0);
   assert.equal(
-    auditMod.findPersonalTailnetMatches("const x = 'homelab.sua-tailnet.ts.net'; // suite-allow-personal").length,
+    auditMod.findPersonalTailnetMatches("const x = 'homelab.tail12345.ts.net'; // suite-allow-personal").length,
     0,
   );
 
@@ -373,7 +373,7 @@ test("scripts/suite-audit.mjs detects personal/literal *.ts.net leaks, lists mis
     mkdirSync(path.join(tmpApps, "network-console", "src"), { recursive: true });
     writeFileSync(
       path.join(tmpApps, "network-console", "src", "leak.ts"),
-      'export const HOST = "homelab.sua-tailnet.ts.net";\n',
+      'export const HOST = "homelab.tail12345.ts.net";\n',
     );
 
     mkdirSync(path.join(tmpApps, "leaky-app", "src"), { recursive: true });

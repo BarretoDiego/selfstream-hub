@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Ensure no personal tailnet in public mobile sources
         run: |
-          if git grep -nEI 'seu-homelab\.tail[0-9a-z]+\.ts\.net|sua-tailnet\.ts\.net' -- "${{ inputs.app-dir || 'mobile' }}" ':!*test*' ':!*.md'; then
+          if git grep -nEI 'meu-homelab\.tail[0-9a-z]+\.ts\.net|tail12345\.ts\.net' -- "${{ inputs.app-dir || 'mobile' }}" ':!*test*' ':!*.md'; then
             echo "::error::Build de loja não pode conter URL da tailnet pessoal."
             exit 1
           fi

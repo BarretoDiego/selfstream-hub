@@ -1,6 +1,8 @@
 ---
 name: selfstream-polimento-backend
 description: Conduz o loop de polimento de APIs, serviços, workers e persistência. Use para melhorar contratos, consistência e recuperação de falhas com testes e revisão independentes.
+metadata:
+  opencode/autoinvoke: false
 ---
 
 # Polimento de backend da Suite

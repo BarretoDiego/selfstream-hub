@@ -38,6 +38,6 @@ Inclua apenas as chaves realmente usadas pelo app:
 ## 5. Checklist Pré-Submissão
 
 - [ ] Screenshots para iPhone 6.7" e iPad 13" (gerados em `DEMO_MODE=1`, sem dados pessoais reais).
-- [ ] Build `APP_FLAVOR=public` sem `*.sua-tailnet.ts.net` nem tokens embutidos.
+- [ ] Build `APP_FLAVOR=public` sem `*.tail12345.ts.net` nem tokens embutidos.
 - [ ] TestFlight interno validado em dispositivo físico antes de enviar para App Review.
 - [ ] Tela **Sobre & Licenças** acessível em Ajustes.

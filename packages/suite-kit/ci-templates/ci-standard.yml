@@ -48,7 +48,7 @@ on:
         description: "Regex de tailnet pessoal proibida em builds públicos (ex.: tail[0-9a-f]+\\.ts\\.net)"
         required: false
         type: string
-        default: "seu-homelab\\.tail[0-9a-z]+\\.ts\\.net|sua-tailnet\\.ts\\.net"
+        default: "meu-homelab\\.tail[0-9a-z]+\\.ts\\.net|tail12345\\.ts\\.net"
 
 permissions:
   contents: read
@@ -81,7 +81,7 @@ jobs:
 
       - name: Guard against personal tailnet & hardcoded credentials in public code
         env:
-          TAILNET_RE: ${{ inputs.blocked-tailnet-pattern || 'seu-homelab\.tail[0-9a-z]+\.ts\.net|sua-tailnet\.ts\.net' }}
+          TAILNET_RE: ${{ inputs.blocked-tailnet-pattern || 'meu-homelab\.tail[0-9a-z]+\.ts\.net|tail12345\.ts\.net' }}
         run: |
           set -euo pipefail
           # Ignora docs pessoais de referência ou exemplos explícitos marcados com suite-allow-personal

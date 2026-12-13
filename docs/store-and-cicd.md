@@ -14,7 +14,7 @@
 ## 2. Higiene para Publicação Pública / Lojas
 
 Antes de qualquer build de loja ou abertura pública do repositório, validar (e conferir via `node scripts/suite-audit.mjs`):
-- [ ] Zero URLs hardcoded da sua tailnet (`*.sua-tailnet.ts.net`), IPs locais ou e-mails pessoais no build padrão.
+- [ ] Zero URLs hardcoded da sua tailnet (`*.tail12345.ts.net`), IPs locais ou e-mails pessoais no build padrão.
 - [ ] Builds pessoais com pré-configuração devem usar flavor/env separado (`APP_FLAVOR=personal`), nunca entrando nos artefatos de loja.
 - [ ] Política de privacidade pública (sem coleta de telemetria, sem anúncios, dados trafegam apenas entre o dispositivo e o servidor escolhido pelo usuário) — template em `packages/suite-kit/legal/PRIVACY_POLICY_TEMPLATE.md`.
 - [ ] Conta demo / modo demonstração offline (`DEMO_MODE=1`) para revisores da Apple App Store e Google Play conseguirem testar o app sem precisar de um homelab configurado — guia em `packages/suite-kit/store-templates/demo-mode-guide.md`.

@@ -6,47 +6,63 @@
     },
     {
       "name": "Lobby (Hub)",
-      "path": "apps/nucleo"
+      "path": "apps/lobby"
     },
     {
       "name": "Revela Photos",
-      "path": "apps/fototeca"
+      "path": "apps/revela-photos"
     },
     {
       "name": "Matinê",
-      "path": "apps/cinemateca"
-    },
-    {
-      "name": "Baú Drive",
-      "path": "apps/arquivoteca"
-    },
-    {
-      "name": "Nota Bene",
-      "path": "apps/caderno"
-    },
-    {
-      "name": "Folio",
-      "path": "apps/hemeroteca"
-    },
-    {
-      "name": "Almanaque",
-      "path": "apps/agenda"
-    },
-    {
-      "name": "Lume Books",
-      "path": "apps/biblioteca"
+      "path": "apps/matine"
     },
     {
       "name": "Vitrola",
-      "path": "apps/discoteca"
+      "path": "apps/vitrola"
+    },
+    {
+      "name": "Lume Books",
+      "path": "apps/lume-books"
     },
     {
       "name": "Dita Keyboard",
       "path": "apps/dita"
     },
     {
+      "name": "Baú Drive",
+      "path": "apps/bau-drive"
+    },
+    {
+      "name": "Nota Bene",
+      "path": "apps/nota-bene"
+    },
+    {
+      "name": "Folio",
+      "path": "apps/folio"
+    },
+    {
+      "name": "Almanaque",
+      "path": "apps/almanaque"
+    },
+    {
       "name": "Engine Room",
-      "path": "apps/homelab"
+      "path": "apps/engine-room"
+    },
+    {
+      "name": "Enxame",
+      "path": "apps/enxame"
+    },
+    {
+      "name": "Sarau",
+      "path": "apps/sarau"
+    },
+    {
+      "name": "Muro",
+      "path": "apps/muro"
+    },
+    {
+      "name": "Esteira",
+      "path": "apps/esteira"
     },
     {
       "name": "Portal (Site & Docs)",

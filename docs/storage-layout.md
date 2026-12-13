@@ -6,7 +6,7 @@ Convenção para guardar acervos e dados persistentes dos apps do **SelfStream H
 
 ## 1. Convenção
 
-- `SUITE_DATA_ROOT` é a raiz do disco de dados da suite (ex.: `/srv/suite-data`). É uma **convenção de documentação**: cada app recebe o próprio caminho pela sua variável (tabela abaixo); Sarau e Muro também aceitam `SUITE_DATA_ROOT` como padrão e usam `<SUITE_DATA_ROOT>/<slug>` quando a variável própria não está definida.
+- `SUITE_DATA_ROOT` é a raiz do disco de dados da suite (ex.: `/srv/suite-data`). É uma **convenção de documentação**: cada app recebe o próprio caminho pela sua variável (tabela abaixo); Sarau, Muro e Esteira também aceitam `SUITE_DATA_ROOT` como padrão e usam `<SUITE_DATA_ROOT>/<slug>` quando a variável própria não está definida.
 - **Uma subpasta por app**, usando o slug canônico do app: `<SUITE_DATA_ROOT>/<slug>/`.
 - Dentro de apps com acervo (**Lume Books**, **Vitrola**, **Matinê**), as pastas de mídia ficam na raiz do app e o estado interno do app vai em pastas com prefixo `_` (ex.: `_catalogo/`, `_dados/`).
 - Nos demais apps, a subpasta do app **é** o diretório de dados (`*_DATA_DIR`); o próprio app cria a estrutura interna.
@@ -23,7 +23,8 @@ Convenção para guardar acervos e dados persistentes dos apps do **SelfStream H
 ├── nota-bene/      # diretório de dados do Nota Bene
 ├── almanaque/      # diretório de dados do Almanaque
 ├── sarau/          # diretório de dados do Sarau (Acervo: biblioteca de sons, área criativa, cache de análise)
-└── muro/           # diretório de dados do Muro (projetos .muro, revisões, lixeira, biblioteca de pincéis/paletas/texturas)
+├── muro/           # diretório de dados do Muro (projetos .muro, revisões, lixeira, biblioteca de pincéis/paletas/texturas)
+└── esteira/        # diretório de dados do Esteira (repos bare, runs, blobs de artefatos, workspaces de build, segredos)
 ```
 
 ### Compatibilidade de pastas legadas (pasta legada → slug novo)
@@ -57,6 +58,7 @@ Instalações existentes que usam os nomes de pasta anteriores continuam aceitas
 | **Almanaque** | `AGENDA_DATA_DIR=<SUITE_DATA_ROOT>/almanaque` | `AGENDA_HOST_DATA_DIR` | `agenda.db`, `devices.json` |
 | **Sarau** | `SARAU_DATA_DIR=<SUITE_DATA_ROOT>/sarau` (padrão quando `SUITE_DATA_ROOT` está definido) | bind mount em `/data` (imagem do `apps/sarau/server/Dockerfile`) | `blobs/`, `inbox/`, `tmp/`, `sarau.sqlite`, `devices.json` |
 | **Muro** | `MURO_DATA_DIR=<SUITE_DATA_ROOT>/muro` (padrão quando `SUITE_DATA_ROOT` está definido; sem nenhum dos dois, `./data`) | volume em `/var/lib/muro` (imagem do `apps/muro/Dockerfile`, uid 65532) | `projects/`, `trash/`, `library/`, `tmp/`, `devices.json` |
+| **Esteira** | `ESTEIRA_DATA_DIR=<SUITE_DATA_ROOT>/esteira` (padrão quando `SUITE_DATA_ROOT` está definido) | — | `repos/`, `runs/`, `blobs/`, `work/`, `secrets/`, `esteira.db`, `devices.json` |
 
 Nos composes, a variável `*_HOST_DATA_DIR` vazia mantém o volume nomeado de antes; preenchida, vira bind mount do caminho no host.
 

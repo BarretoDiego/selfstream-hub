@@ -1,6 +1,8 @@
 ---
 name: selfstream-polimento-dados-animacoes
 description: Analisa e valida séries temporais e sinais que alimentam animações, como batidas, amplitude de áudio, telemetria, sensores ou eventos. Use para polir a extração, o mapeamento e a sincronização dos dados com o resultado visual.
+metadata:
+  opencode/autoinvoke: false
 ---
 
 # Polimento de dados para animações da Suite

@@ -37,17 +37,21 @@ const DEVELOPER_ROOT = path.join(os.homedir(), "Developer");
 const DEV_SYNC_DIR = path.join(os.homedir(), ".local", "share", "dev-sync");
 
 export const APP_DIR_TO_SLUG = {
-  nucleo: "lobby",
-  fototeca: "revela-photos",
-  cinemateca: "matine",
-  arquivoteca: "bau-drive",
-  caderno: "nota-bene",
-  hemeroteca: "folio",
-  agenda: "almanaque",
-  biblioteca: "lume-books",
-  discoteca: "vitrola",
+  lobby: "lobby",
+  "revela-photos": "revela-photos",
+  matine: "matine",
+  "bau-drive": "bau-drive",
+  "nota-bene": "nota-bene",
+  folio: "folio",
+  almanaque: "almanaque",
+  "lume-books": "lume-books",
+  vitrola: "vitrola",
   dita: "dita",
-  homelab: "engine-room",
+  "engine-room": "engine-room",
+  enxame: "enxame",
+  sarau: "sarau",
+  muro: "muro",
+  esteira: "esteira",
   portal: "portal",
 };
 
@@ -65,6 +69,10 @@ const CANONICAL_SUITE_APPS = [
   "vitrola",
   "dita",
   "engine-room",
+  "enxame",
+  "sarau",
+  "muro",
+  "esteira",
 ];
 
 const NON_SERVICE_SITE_APPS = new Set(["portal"]);
@@ -122,7 +130,7 @@ const CODE_EXTENSIONS = new Set([
 ]);
 
 const PERSONAL_TAILNET_DIRECT_RE =
-  /(?:diego[-_]?homelab|diego[-_]?mac|diego[-_]?rpi|diegos-mac-mini)\.[a-z0-9.-]*ts\.net|\bsua-tailnet(?:\.ts\.net)?\b/gi;
+  /\b[a-z0-9-]+\.tail[0-9a-f]{5,}\.ts\.net\b/gi;
 const LITERAL_TS_NET_HOST_RE = /\b([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)\.ts\.net\b/gi;
 const SAFE_PLACEHOLDER_TAILNET_LABELS = new Set([
   "example",
@@ -147,7 +155,7 @@ const HARDCODED_SECRET_RE =
   /\b(?:tskey-(?:auth|api|client)-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|BEGIN (?:RSA|EC|OPENSSH|PRIVATE) KEY)\b/g;
 
 /**
- * Encontra referências a hostnames pessoais da tailnet (ex.: `sua-tailnet`,
+ * Encontra referências a hostnames pessoais da tailnet (ex.: `*.tail<hex>.ts.net`,
  * `diego-*.ts.net` ou qualquer `<host>.<tailnet>.ts.net` literal que não seja
  * placeholder explícito de documentação/UI).
  */
@@ -362,7 +370,11 @@ export function scanSources(appRoot) {
     ) {
       pairingCryptoFiles.push(rel);
     }
-    if (/\.well-known\/suite-service\.json/.test(content) && !rel.toLowerCase().endsWith(".md")) {
+    if (
+      (/\.well-known\/suite-service\.json/.test(content) ||
+        (/BuildServiceManifest/.test(content) && /NewHandler/.test(content))) &&
+      !rel.toLowerCase().endsWith(".md")
+    ) {
       discoveryFiles.push(rel);
     }
     if (/\bDEMO_MODE\b/.test(content)) {

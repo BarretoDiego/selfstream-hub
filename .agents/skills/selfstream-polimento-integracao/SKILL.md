@@ -1,6 +1,8 @@
 ---
 name: selfstream-polimento-integracao
 description: Conduz o loop de validação ponta a ponta entre apps, dispositivos e serviços da Suite. Use para verificar descoberta, pareamento, sincronização, links entre apps ou o funcionamento do build no ambiente de uso.
+metadata:
+  opencode/autoinvoke: false
 ---
 
 # Polimento da integração da Suite

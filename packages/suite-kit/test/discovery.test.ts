@@ -34,8 +34,8 @@ import {
 
 test("buildServiceManifest creates a valid SelfStream Hub manifest, resolves legacy aliases, and rejects invalid/discontinued inputs", () => {
   assert.equal(SUITE_APP_IDS.includes("network-console" as never), false);
-  assert.equal(SUITE_APP_IDS.length, 15); // 14 apps + portal
-  assert.equal(CANONICAL_SUITE_DISCOVERY_PORTS.length, 12);
+  assert.equal(SUITE_APP_IDS.length, 16); // 15 apps + portal
+  assert.equal(CANONICAL_SUITE_DISCOVERY_PORTS.length, 13);
   assert.equal(resolveSuiteAppId("fototeca"), "revela-photos");
   assert.equal(resolveSuiteAppId("revela-photos"), "revela-photos");
   assert.equal(resolveSuiteAppId("nucleo"), "lobby");

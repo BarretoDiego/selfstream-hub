@@ -19,7 +19,7 @@ Este repositório (`BarretoDiego/selfstream-hub`) funciona como o **repositório
 
 > [!TIP]
 > Quer baixar executáveis prontos para **macOS, Windows e Linux** ou ver a documentação ilustrada de cada app?
-> Acesse o **[Portal SelfStream Hub](https://github.com/BarretoDiego/selfstream-portal)** ou baixe diretamente pela página de **Releases** de cada repositório abaixo.
+> Acesse **[selfsuite.diegobarreto.dev](https://selfsuite.diegobarreto.dev)** (código em [BarretoDiego/selfstream-portal](https://github.com/BarretoDiego/selfstream-portal)) ou baixe diretamente pela página de **Releases** de cada repositório abaixo.
 
 ---
 

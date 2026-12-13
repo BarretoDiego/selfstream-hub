@@ -13,7 +13,7 @@
 
 </div>
 
-**SelfStream Hub** is a complete self-hosted suite of **15 free, open-source apps** (plus the **[Portal](https://github.com/BarretoDiego/selfstream-portal)** website and documentation) built to run on your own computer or homelab — zero router port-forwarding, zero subscriptions, zero telemetry.
+**SelfStream Hub** is a complete self-hosted suite of **15 free, open-source apps** (plus the **[selfsuite.diegobarreto.dev](https://selfsuite.diegobarreto.dev)** website and docs in [BarretoDiego/selfstream-portal](https://github.com/BarretoDiego/selfstream-portal)) built to run on your own computer or homelab — zero router port-forwarding, zero subscriptions, zero telemetry.
 
 This repository (`BarretoDiego/selfstream-hub`) is the **umbrella superproject**: it houses the shared specifications, common kits (`packages/suite-kit`, `packages/kit-go`, `packages/kit-rs`, `packages/desktop-shell`), compliance scripts, and links each app as an independent **Git submodule** under `apps/<slug>`.
 

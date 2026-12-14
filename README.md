@@ -4,16 +4,16 @@
 
 # SelfStream Hub
 
-**Sua nuvem privada, gratuita e open source — 16 aplicativos integrados + Portal sobre Tailscale ou Headscale.**
+**Sua nuvem privada, gratuita e open source — 17 aplicativos integrados + Portal sobre Tailscale ou Headscale.**
 
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
-[![Apps: 16 + Portal](https://img.shields.io/badge/apps-16%20%2B%20Portal-0f766e)](#aplicativos-e-submódulos)
+[![Apps: 17 + Portal](https://img.shields.io/badge/apps-17%20%2B%20Portal-0f766e)](#aplicativos-e-submódulos)
 [![Mesh: Tailscale & Headscale](https://img.shields.io/badge/mesh-Tailscale%20%7C%20Headscale-6366f1)](docs/networking-tailscale-headscale.md)
 [![Platforms: macOS · Windows · Linux · Mobile](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Mobile-111827)](#downloads-e-instalação)
 
 </div>
 
-O **SelfStream Hub** é uma suíte completa de **16 aplicativos open source** (além do **[Portal](https://github.com/BarretoDiego/selfstream-portal)** institucional e de documentação) desenhados para rodar no seu próprio computador ou homelab, sem expor portas na internet pública, sem assinaturas e sem telemetria.
+O **SelfStream Hub** é uma suíte completa de **17 aplicativos open source** (além do **[Portal](https://github.com/BarretoDiego/selfstream-portal)** institucional e de documentação) desenhados para rodar no seu próprio computador ou homelab, sem expor portas na internet pública, sem assinaturas e sem telemetria.
 
 Este repositório (`BarretoDiego/selfstream-hub`) funciona como o **repositório guarda-chuva (superproject)** da suíte: ele contém a arquitetura compartilhada, os kits comuns (`packages/suite-kit`, `packages/kit-go`, `packages/kit-rs`, `packages/desktop-shell`), scripts de auditoria e vincula cada aplicativo como um **Git submodule** independente em `apps/<slug>`.
 
@@ -46,6 +46,7 @@ Cada app vive no seu próprio repositório no GitHub e é montado automaticament
 |---|---|---|---|---|
 | **Lobby** | `apps/lobby` | [BarretoDiego/lobby](https://github.com/BarretoDiego/lobby) | `8510` | Hub central, Pareamento Único (SSO), descoberta automática na malha e convites com escopo para amigos |
 | **Engine Room** | `apps/engine-room` | [BarretoDiego/engine-room](https://github.com/BarretoDiego/engine-room) | Agente | Painel e agente Rust dos nós da malha, saúde de disco, Wake-on-LAN e serviços |
+| **Home Lab** | `apps/homelab-controller` | [BarretoDiego/homelab-controller](https://github.com/BarretoDiego/homelab-controller) | SSH / RDP | Cockpit nativo macOS (SwiftUI) para controlar hosts Linux e Mac: RDP com tela virtual, GPU/CPU/RAM/SMART, Docker, systemd, Tailscale e Wake-on-LAN |
 | **Enxame** | `apps/enxame` | [BarretoDiego/enxame](https://github.com/BarretoDiego/enxame) | `8640–8649` | Gerenciador distribuído de torrents e downloads com agentes nos nós da malha e entrega nos inboxes dos apps |
 | **Esteira** | `apps/esteira` | [BarretoDiego/esteira](https://github.com/BarretoDiego/esteira) | `8580–8582` | CI/CD pessoal: recebe `git push` HTTPS, faz build em Docker rootless, espelha para GitHub e roda jobs locais no Mac sem duplicar builds |
 

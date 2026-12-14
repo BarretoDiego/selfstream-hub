@@ -66,3 +66,7 @@
 	path = apps/vitrola
 	url = https://github.com/BarretoDiego/vitrola.git
 	branch = main
+[submodule "apps/homelab-controller"]
+	path = apps/homelab-controller
+	url = https://github.com/BarretoDiego/homelab-controller.git
+	branch = main

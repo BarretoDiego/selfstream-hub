@@ -49,6 +49,10 @@
       "path": "apps/engine-room"
     },
     {
+      "name": "Home Lab",
+      "path": "apps/homelab-controller"
+    },
+    {
       "name": "Enxame",
       "path": "apps/enxame"
     },

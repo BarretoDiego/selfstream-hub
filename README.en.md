@@ -4,16 +4,16 @@
 
 # SelfStream Hub
 
-**Your private, free, open-source cloud — 16 integrated apps + Portal running over Tailscale or Headscale.**
+**Your private, free, open-source cloud — 17 integrated apps + Portal running over Tailscale or Headscale.**
 
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
-[![Apps: 16 + Portal](https://img.shields.io/badge/apps-16%20%2B%20Portal-0f766e)](#apps-and-submodules)
+[![Apps: 17 + Portal](https://img.shields.io/badge/apps-17%20%2B%20Portal-0f766e)](#apps-and-submodules)
 [![Mesh: Tailscale & Headscale](https://img.shields.io/badge/mesh-Tailscale%20%7C%20Headscale-6366f1)](docs/networking-tailscale-headscale.md)
 [![Platforms: macOS · Windows · Linux · Mobile](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Mobile-111827)](#downloads--quick-start)
 
 </div>
 
-**SelfStream Hub** is a complete self-hosted suite of **16 free, open-source apps** (plus the **[selfsuite.diegobarreto.dev](https://selfsuite.diegobarreto.dev)** website and docs in [BarretoDiego/selfstream-portal](https://github.com/BarretoDiego/selfstream-portal)) built to run on your own computer or homelab — zero router port-forwarding, zero subscriptions, zero telemetry.
+**SelfStream Hub** is a complete self-hosted suite of **17 free, open-source apps** (plus the **[selfsuite.diegobarreto.dev](https://selfsuite.diegobarreto.dev)** website and docs in [BarretoDiego/selfstream-portal](https://github.com/BarretoDiego/selfstream-portal)) built to run on your own computer or homelab — zero router port-forwarding, zero subscriptions, zero telemetry.
 
 This repository (`BarretoDiego/selfstream-hub`) is the **umbrella superproject**: it houses the shared specifications, common kits (`packages/suite-kit`, `packages/kit-go`, `packages/kit-rs`, `packages/desktop-shell`), compliance scripts, and links each app as an independent **Git submodule** under `apps/<slug>`.
 
@@ -34,6 +34,7 @@ This repository (`BarretoDiego/selfstream-hub`) is the **umbrella superproject**
 |---|---|---|---|---|
 | **Hub & Infra** | **Lobby** | `apps/lobby` | [BarretoDiego/lobby](https://github.com/BarretoDiego/lobby) | `8510` |
 | **Hub & Infra** | **Engine Room** | `apps/engine-room` | [BarretoDiego/engine-room](https://github.com/BarretoDiego/engine-room) | Agent |
+| **Hub & Infra** | **Home Lab** | `apps/homelab-controller` | [BarretoDiego/homelab-controller](https://github.com/BarretoDiego/homelab-controller) | SSH / RDP |
 | **Hub & Infra** | **Enxame** | `apps/enxame` | [BarretoDiego/enxame](https://github.com/BarretoDiego/enxame) | `8640–8649` |
 | **Hub & Infra** | **Esteira** | `apps/esteira` | [BarretoDiego/esteira](https://github.com/BarretoDiego/esteira) | `8580–8582` |
 | **Media & Culture** | **Revela Photos** | `apps/revela-photos` | [BarretoDiego/revela-photos](https://github.com/BarretoDiego/revela-photos) | `8480–8482` |
